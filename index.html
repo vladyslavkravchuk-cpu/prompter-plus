@@ -308,6 +308,7 @@
     .transport-actions {
       grid-column: 2;
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
     }
@@ -457,6 +458,45 @@
     }
     .settings-control input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
     .settings-control input[type="color"]::-webkit-color-swatch { border: 0; }
+    .settings-check {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #0d100f;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .settings-check input {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      accent-color: var(--accent);
+    }
+    .settings-check-copy { display: grid; gap: 2px; font-size: 12px; font-weight: 700; }
+    .settings-check-copy small { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .validation-result { color: #bec5c1; font-size: 13px; line-height: 1.55; }
+    .validation-result p { margin: 0 0 12px; }
+    .validation-result p:last-child { margin-bottom: 0; }
+    .timing-errors { display: grid; gap: 8px; padding: 0; margin: 0 0 14px; list-style: none; }
+    .timing-error {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 180, 169, 0.35);
+      border-radius: 8px;
+      background: rgba(91, 37, 33, 0.22);
+      color: #ffd3cc;
+    }
+    .validation-success {
+      padding: 12px;
+      border: 1px solid #52745e;
+      border-radius: 8px;
+      background: #142019;
+      color: #b9f7cf;
+    }
     .guide { color: #bec5c1; font-size: 13px; line-height: 1.58; }
     .guide ol { padding-left: 20px; }
     .guide code {
@@ -508,6 +548,7 @@
       .setup-panel { grid-template-columns: 1fr; }
       .settings-grid { grid-template-columns: 1fr; }
       .settings-field.wide { grid-column: auto; }
+      .settings-check { grid-column: auto; }
       .offset-field { grid-column: auto; }
       .transport { grid-template-columns: 1fr; gap: 8px; }
       .transport-actions { grid-column: 1; }
@@ -586,6 +627,7 @@
           <button class="primary" id="playPauseButton" type="button" disabled>▶️ Play</button>
           <button id="restartButton" type="button" disabled>🔄 Restart</button>
           <button id="muteButton" type="button" aria-pressed="true">🔊 Unmute</button>
+          <button id="validateTimingsButton" type="button" disabled>✅ Validate timings</button>
         </div>
         <span class="time-readout" id="timeReadout">00:00 / 00:00</span>
       </div>
@@ -632,10 +674,18 @@
           </span>
         </label>
 
+        <label class="settings-check" for="pauseOnSlideChange">
+          <input id="pauseOnSlideChange" type="checkbox" checked>
+          <span class="settings-check-copy">
+            <span>Pause on slide change</span>
+            <small>Add an end pause unless the segment already ends with a configured pause mark.</small>
+          </span>
+        </label>
+
         <label class="settings-field" for="zoomInput">
           <span>Zoom</span>
           <span class="settings-control">
-            <input id="zoomInput" type="number" min="25" max="100" step="5" value="100" aria-label="Overall zoom percentage">
+            <input id="zoomInput" type="number" min="25" max="100" step="5" value="85" aria-label="Overall zoom percentage">
             <span class="unit" aria-hidden="true">%</span>
           </span>
         </label>
@@ -655,7 +705,17 @@
         </label>
       </div>
 
-      <p class="note">Pauses uses comma-separated entries. Use <code>,,,</code> to include comma itself. Character-based pause timing is not active yet.</p>
+      <p class="note">Each matching Pauses entry adds one Pause time interval. Entries are matched longest-first, so <code>...</code> counts once when both <code>.</code> and <code>...</code> are listed. With slide-change pause enabled, final punctuation is absorbed by the single slide-end pause. Trailing spaces are ignored. Use <code>,,,</code> to include comma itself.</p>
+    </div>
+  </dialog>
+
+  <dialog id="timingDialog" aria-labelledby="timingDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="timingDialogTitle">Timing validation</h2>
+        <button class="dialog-close" id="closeTimingDialog" type="button" aria-label="Close timing validation">&times;</button>
+      </div>
+      <div class="validation-result" id="timingValidationResult"></div>
     </div>
   </dialog>
 
@@ -667,24 +727,24 @@
       </div>
       <div class="guide">
         <ol>
-          <li><strong>Files:</strong> choose a video and UTF-8 TXT script. Use one <code>[seconds] Text</code> segment per line; blank lines, comments beginning with <code>#</code>, and invalid lines are ignored.</li>
-          <li><strong>Timing:</strong> Start video accepts non-negative decimals. Open Settings for Pause time (default 0.3 sec), Pauses, and End warning. The pause stays inside each segment; zero or negative End warning disables it. Changing any timing value resets playback to the first segment.</li>
-          <li><strong>Words:</strong> timing is distributed evenly. Each word changes from Main text color to Read text color in about 0.1 seconds, followed by Pause time.</li>
-          <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Restart preserves the current play/pause state. Segment boxes and the slider seek everything together; its label shows elapsed and total segment seconds.</li>
+          <li><strong>Files:</strong> choose a video and UTF-8 TXT script. Use one <code>[seconds] Text</code> segment per line. Decimal durations accept either a dot or comma, such as <code>[3.5]</code> or <code>[3,5]</code>. Blank lines, comments beginning with <code>#</code>, and invalid lines are ignored.</li>
+          <li><strong>Timing:</strong> Start video accepts non-negative decimals. Pause time defaults to 0.3 sec; Pauses defaults to <code>.,!,?,...</code>, and Pause on slide change is enabled. Final punctuation is absorbed by the slide-end pause, even with trailing spaces. Color progress stops during pauses. Zero or negative End warning disables it.</li>
+          <li><strong>Words:</strong> the segment time minus all pauses is distributed evenly across its words. Each word changes from Main to Read color in about 0.1 seconds.</li>
+          <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Restart preserves the current play/pause state. Segment boxes and the slider seek everything together. Validate timings reports segments whose pauses consume their full time budget.</li>
           <li><strong>Audio:</strong> muted by default; use Mute/Unmute to change and save the state.</li>
-          <li><strong>View:</strong> Settings contains Zoom (25–100%) plus Main and Read text colors.</li>
-          <li><strong>Next start:</strong> recent files restore automatically when permitted; otherwise use Restore recent files.</li>
+          <li><strong>View:</strong> Settings contains Zoom (85% by default; 25–100%), Main and Read text colors, and End warning. Popups close only with their × button.</li>
+          <li><strong>Next start:</strong> linked JSON values and recent files restore automatically when permitted. Use Reconnect settings or Restore recent files if access expires.</li>
         </ol>
 
         <p><strong>Example script.txt:</strong></p>
         <pre class="script-example"><code>[5] Text for the first segment, shown for five seconds.
-[10] Text for the second segment, shown for ten seconds.
+[3,5] Decimal commas are accepted; this segment lasts 3.5 seconds.
 
 # This is a comment and will be ignored.
 
 [6] Text for the third segment, shown for six seconds.</code></pre>
 
-        <p class="note">Settings persist only in settings.json—no localStorage is used. Import always chooses and connects a new file; Reconnect restores the previous file. A disabled ✓ confirms automatic saving. Choose “Allow on every visit” when offered. Export downloads the current values. Local paths remain private.</p>
+        <p class="note">Settings persist only in settings.json—no localStorage is used. Import chooses and connects a new file; Reconnect restores the previous file. A disabled ✓ confirms automatic saving. Linked values load again on page reload. Choose “Allow on every visit” when offered. Export downloads the current values. Local paths remain private.</p>
 
         <p><strong>Source:</strong> <a href="https://github.com/vladyslavkravchuk-cpu/prompter-plus" target="_blank" rel="noopener noreferrer">Prompter+ on GitHub</a></p>
         <p class="signature">Made with love ❤️</p>
@@ -722,8 +782,9 @@
       startVideoFromSec: 0,
       slidePauseSec: 0.3,
       pauseCharacters: ".,!,?,...",
+      pauseOnSlideChange: true,
       endPulseSec: 2,
-      zoomPercent: 100,
+      zoomPercent: 85,
       textColor: "#ebeeea",
       readTextColor: "#999b98",
       videoMuted: true,
@@ -744,6 +805,7 @@
       startOffset: document.querySelector("#startOffset"),
       slidePause: document.querySelector("#slidePause"),
       pauseCharactersInput: document.querySelector("#pauseCharactersInput"),
+      pauseOnSlideChange: document.querySelector("#pauseOnSlideChange"),
       endPulse: document.querySelector("#endPulse"),
       zoomInput: document.querySelector("#zoomInput"),
       textColorInput: document.querySelector("#textColorInput"),
@@ -756,11 +818,15 @@
       playPauseButton: document.querySelector("#playPauseButton"),
       restartButton: document.querySelector("#restartButton"),
       muteButton: document.querySelector("#muteButton"),
+      validateTimingsButton: document.querySelector("#validateTimingsButton"),
       timeReadout: document.querySelector("#timeReadout"),
       segmentGrid: document.querySelector("#segmentGrid"),
       segmentSlider: document.querySelector("#segmentSlider"),
       sliderValue: document.querySelector("#sliderValue"),
       settingsDialog: document.querySelector("#settingsDialog"),
+      timingDialog: document.querySelector("#timingDialog"),
+      timingDialogTitle: document.querySelector("#timingDialogTitle"),
+      timingValidationResult: document.querySelector("#timingValidationResult"),
       infoDialog: document.querySelector("#infoDialog"),
       importSettings: document.querySelector("#importSettings"),
       reconnectSettings: document.querySelector("#reconnectSettings"),
@@ -790,6 +856,106 @@
 
     function getPauseCharacters() {
       return ui.pauseCharactersInput.value;
+    }
+
+    function getPauseOnSlideChange() {
+      return ui.pauseOnSlideChange.checked;
+    }
+
+    // Commas separate entries; a run of three commas represents comma itself.
+    function parsePauseTokens(rawValue) {
+      const tokens = [];
+      for (const part of rawValue.split(/(,{3})/)) {
+        if (part === ",,,") {
+          tokens.push(",");
+        } else {
+          tokens.push(...part.split(",").map(token => token.trim()).filter(Boolean));
+        }
+      }
+
+      // Prefer the longest match so "..." is one pause rather than three "." pauses.
+      return [...new Set(tokens)].sort((first, second) => second.length - first.length);
+    }
+
+    function countPauseOccurrences(text, pauseTokens) {
+      let count = 0;
+      let cursor = 0;
+      while (cursor < text.length) {
+        const match = pauseTokens.find(token => text.startsWith(token, cursor));
+        if (match) {
+          count += 1;
+          cursor += match.length;
+        } else {
+          cursor += 1;
+        }
+      }
+      return count;
+    }
+
+    function countTrailingPauseOccurrences(text, pauseTokens) {
+      const trimmedText = text.trimEnd();
+      let count = 0;
+      let end = trimmedText.length;
+
+      while (end > 0) {
+        const match = pauseTokens.find(token => trimmedText.slice(0, end).endsWith(token));
+        if (!match) break;
+        count += 1;
+        end -= match.length;
+      }
+      return count;
+    }
+
+    function getSegmentDisplayTokens(segment) {
+      const displayText = segment.text?.trim() || "(No text in this segment)";
+      return displayText.match(/\S+\s*/g) || [displayText];
+    }
+
+    function createSegmentTiming(segment, pauseTime, pauseTokens, pauseOnSlideChange) {
+      const wordTokens = getSegmentDisplayTokens(segment);
+      const wordPauseCounts = segment.text
+        ? wordTokens.map(token => countPauseOccurrences(token, pauseTokens))
+        : wordTokens.map(() => 0);
+      const trailingPauseCount = segment.text
+        ? countTrailingPauseOccurrences(segment.text, pauseTokens)
+        : 0;
+      const sharedSlideChangePause = pauseOnSlideChange && trailingPauseCount > 0;
+
+      // A configured slide-end pause replaces terminal punctuation pauses.
+      // trimEnd() in countTrailingPauseOccurrences makes trailing file spaces harmless.
+      if (sharedSlideChangePause) {
+        wordPauseCounts[wordPauseCounts.length - 1] = Math.max(
+          0,
+          wordPauseCounts.at(-1) - trailingPauseCount
+        );
+      }
+      const punctuationPauseCount = wordPauseCounts.reduce((total, count) => total + count, 0);
+      const slideChangePauseCount = pauseOnSlideChange ? 1 : 0;
+      const pauseCount = punctuationPauseCount + slideChangePauseCount;
+      const pauseDuration = pauseCount * pauseTime;
+      const readingDuration = segment.duration - pauseDuration;
+
+      return {
+        wordTokens,
+        wordPauseCounts,
+        punctuationPauseCount,
+        slideChangePauseCount,
+        sharedSlideChangePause,
+        pauseCount,
+        pauseTime,
+        pauseDuration,
+        readingDuration,
+        valid: readingDuration > 1e-9
+      };
+    }
+
+    function getSegmentTiming(segment) {
+      return createSegmentTiming(
+        segment,
+        getSlidePauseSec(),
+        parsePauseTokens(getPauseCharacters()),
+        getPauseOnSlideChange()
+      );
     }
 
     function getEndPulseSec() {
@@ -941,17 +1107,18 @@
       return String(Number(Math.max(0, seconds).toFixed(1)));
     }
 
-    // Only lines that begin with [positive integer or float] become segments.
+    // Only lines beginning with a positive integer or decimal duration become segments.
+    // Both decimal separators are accepted in script.txt: [3.5] and [3,5].
     function parseScript(source) {
       const parsed = [];
-      const linePattern = /^\[((?:\d+(?:\.\d+)?)|(?:\.\d+))\]\s*(.*)$/;
+      const linePattern = /^\[((?:\d+(?:[.,]\d+)?)|(?:[.,]\d+))\]\s*(.*)$/;
 
       for (const rawLine of source.split(/\r?\n/)) {
         if (rawLine.trim() === "" || rawLine.startsWith("#")) continue;
         const match = rawLine.match(linePattern);
         if (!match) continue;
 
-        const duration = Number.parseFloat(match[1]);
+        const duration = Number.parseFloat(match[1].replace(",", "."));
         if (!Number.isFinite(duration) || duration <= 0) continue;
         parsed.push({ duration, text: match[2].trim(), start: 0, end: 0 });
       }
@@ -990,6 +1157,7 @@
       const ready = isReady();
       ui.playPauseButton.disabled = !ready;
       ui.restartButton.disabled = !ready;
+      ui.validateTimingsButton.disabled = !state.scriptReady;
       ui.segmentSlider.disabled = !state.scriptReady;
 
       if (ready) {
@@ -1036,11 +1204,9 @@
     }
 
     function renderPromptWords(segment, index) {
-      const displayText = segment.text || "(No text in this segment)";
-      const tokens = displayText.match(/\S+\s*/g) || [displayText];
       const fragment = document.createDocumentFragment();
 
-      for (const token of tokens) {
+      for (const token of getSegmentDisplayTokens(segment)) {
         const word = document.createElement("span");
         word.className = "prompt-word";
         word.textContent = token;
@@ -1053,24 +1219,82 @@
 
     function updatePromptWordColors(segment, elapsed) {
       const words = [...ui.promptText.querySelectorAll(".prompt-word")];
-      const pauseDuration = clamp(getSlidePauseSec(), 0, segment.duration);
-      const dictationDuration = Math.max(0, segment.duration - pauseDuration);
+      const timing = getSegmentTiming(segment);
+      let pauseLabel = "";
 
-      if (dictationDuration <= 0 || !words.length) {
-        words.forEach(word => { word.style.color = interpolateTextColor(1); });
-      } else {
-        const wordSlotDuration = dictationDuration / words.length;
-        const colorTransitionDuration = Math.min(0.1, wordSlotDuration);
-
-        // Words keep proportional timing, but each color change completes in about 0.1 seconds.
-        words.forEach((word, wordIndex) => {
-          const transitionStart = (wordIndex + 1) * wordSlotDuration - colorTransitionDuration;
-          const wordProgress = clamp((elapsed - transitionStart) / colorTransitionDuration, 0, 1);
-          word.style.color = interpolateTextColor(wordProgress);
-        });
+      if (!timing.valid || !words.length) {
+        words.forEach(word => { word.style.color = interpolateTextColor(0); });
+        return { ...timing, pauseLabel };
       }
 
-      return { pauseDuration, dictationDuration };
+      const wordSlotDuration = timing.readingDuration / words.length;
+      const colorTransitionDuration = Math.min(0.1, wordSlotDuration);
+      let cursor = 0;
+
+      // Reading slots are equal; pause windows advance the clock without changing colors.
+      words.forEach((word, wordIndex) => {
+        const wordEnd = cursor + wordSlotDuration;
+        const transitionStart = wordEnd - colorTransitionDuration;
+        const wordProgress = clamp((elapsed - transitionStart) / colorTransitionDuration, 0, 1);
+        word.style.color = interpolateTextColor(wordProgress);
+
+        cursor = wordEnd;
+        const punctuationPauseDuration = (timing.wordPauseCounts[wordIndex] || 0) * timing.pauseTime;
+        if (punctuationPauseDuration > 0 && elapsed >= cursor && elapsed < cursor + punctuationPauseDuration) {
+          pauseLabel = "Reading pause";
+        }
+        cursor += punctuationPauseDuration;
+      });
+
+      const slidePauseDuration = timing.slideChangePauseCount * timing.pauseTime;
+      if (slidePauseDuration > 0 && elapsed >= cursor && elapsed < cursor + slidePauseDuration) {
+        pauseLabel = "Slide change pause";
+      }
+
+      return { ...timing, pauseLabel };
+    }
+
+    function validateScriptTimings() {
+      if (!state.scriptReady) return;
+
+      const problems = state.segments
+        .map((segment, index) => ({ index, segment, timing: getSegmentTiming(segment) }))
+        .filter(result => !result.timing.valid);
+      const fragment = document.createDocumentFragment();
+
+      if (!problems.length) {
+        ui.timingDialogTitle.textContent = "Timings are valid";
+        const success = document.createElement("p");
+        success.className = "validation-success";
+        success.textContent = `All ${state.segments.length} segments have reading time left after their configured pauses.`;
+        fragment.append(success);
+      } else {
+        ui.timingDialogTitle.textContent = "Timing needs attention";
+        const introduction = document.createElement("p");
+        introduction.textContent = `${problems.length} ${problems.length === 1 ? "segment has" : "segments have"} pauses that consume the entire segment budget, leaving no time to read.`;
+        fragment.append(introduction);
+
+        const list = document.createElement("ul");
+        list.className = "timing-errors";
+        for (const { index, segment, timing } of problems) {
+          const item = document.createElement("li");
+          item.className = "timing-error";
+          const slideBreakdown = timing.sharedSlideChangePause
+            ? "terminal punctuation is covered by the slide-change pause"
+            : `${timing.slideChangePauseCount} slide-change`;
+          const pauseBreakdown = `${timing.punctuationPauseCount} text; ${slideBreakdown}`;
+          item.textContent = `Segment ${index + 1}: ${timing.pauseCount} pauses (${pauseBreakdown}) × ${formatDurationLabel(timing.pauseTime)} sec = ${formatDurationLabel(timing.pauseDuration)} sec, but the segment budget is ${formatDurationLabel(segment.duration)} sec.`;
+          list.append(item);
+        }
+        fragment.append(list);
+
+        const advice = document.createElement("p");
+        advice.textContent = "Decrease Pause time, remove pause marks from the affected segment or Pauses setting, turn off Pause on slide change, or increase that segment's [seconds] value in script.txt.";
+        fragment.append(advice);
+      }
+
+      ui.timingValidationResult.replaceChildren(fragment);
+      ui.timingDialog.showModal();
     }
 
     function triggerWarningPulse() {
@@ -1127,10 +1351,10 @@
       const elapsed = clamp(state.scriptTime - segment.start, 0, segment.duration);
       if (state.renderedPromptIndex !== index) renderPromptWords(segment, index);
       const timing = updatePromptWordColors(segment, elapsed);
-      const isBreathingPause = timing.pauseDuration > 0 && elapsed >= timing.dictationDuration;
       updateEndWarning(index, segment, elapsed);
 
-      ui.segmentKicker.textContent = `Segment ${index + 1} of ${state.segments.length} · ${elapsed.toFixed(1)} / ${formatDurationLabel(segment.duration)} sec${isBreathingPause ? " · Breathing pause" : ""}`;
+      const timingStatus = timing.valid ? (timing.pauseLabel ? ` · ${timing.pauseLabel}` : "") : " · Timing invalid";
+      ui.segmentKicker.textContent = `Segment ${index + 1} of ${state.segments.length} · ${elapsed.toFixed(1)} / ${formatDurationLabel(segment.duration)} sec${timingStatus}`;
       ui.promptText.classList.remove("empty");
       ui.promptText.style.color = "";
       const elapsedLabel = formatSliderSeconds(elapsed);
@@ -1235,6 +1459,7 @@
       ui.startOffset.value = String(DEFAULT_SETTINGS.startVideoFromSec);
       ui.slidePause.value = String(DEFAULT_SETTINGS.slidePauseSec);
       ui.pauseCharactersInput.value = DEFAULT_SETTINGS.pauseCharacters;
+      ui.pauseOnSlideChange.checked = DEFAULT_SETTINGS.pauseOnSlideChange;
       ui.endPulse.value = String(DEFAULT_SETTINGS.endPulseSec);
       ui.zoomInput.value = String(DEFAULT_SETTINGS.zoomPercent);
       ui.textColorInput.value = DEFAULT_SETTINGS.textColor;
@@ -1252,6 +1477,7 @@
         startVideoFromSec: getStartOffset(),
         slidePauseSec: getSlidePauseSec(),
         pauseCharacters: getPauseCharacters(),
+        pauseOnSlideChange: getPauseOnSlideChange(),
         endPulseSec: getEndPulseSec(),
         zoomPercent: getZoomPercent(),
         textColor: getTextColor(),
@@ -1387,6 +1613,7 @@
       const value = Number(settings.startVideoFromSec);
       const pause = settings.slidePauseSec === undefined ? getSlidePauseSec() : Number(settings.slidePauseSec);
       const pauseCharacters = settings.pauseCharacters === undefined ? getPauseCharacters() : settings.pauseCharacters;
+      const pauseOnSlideChange = settings.pauseOnSlideChange === undefined ? getPauseOnSlideChange() : settings.pauseOnSlideChange;
       const endPulse = settings.endPulseSec === undefined ? getEndPulseSec() : Number(settings.endPulseSec);
       const zoom = settings.zoomPercent === undefined ? getZoomPercent() : Number(settings.zoomPercent);
       const color = settings.textColor === undefined ? getTextColor() : String(settings.textColor);
@@ -1397,6 +1624,7 @@
       if (!Number.isFinite(value) || value < 0) throw new Error("Invalid startVideoFromSec");
       if (!Number.isFinite(pause) || pause < 0) throw new Error("Invalid slidePauseSec");
       if (typeof pauseCharacters !== "string") throw new Error("Invalid pauseCharacters");
+      if (typeof pauseOnSlideChange !== "boolean") throw new Error("Invalid pauseOnSlideChange");
       if (!Number.isFinite(endPulse)) throw new Error("Invalid endPulseSec");
       if (!Number.isFinite(zoom) || zoom < 25 || zoom > 100) throw new Error("Invalid zoomPercent");
       if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error("Invalid textColor");
@@ -1407,6 +1635,7 @@
       ui.startOffset.value = String(value);
       ui.slidePause.value = String(pause);
       ui.pauseCharactersInput.value = pauseCharacters;
+      ui.pauseOnSlideChange.checked = pauseOnSlideChange;
       ui.endPulse.value = String(endPulse);
       ui.zoomInput.value = String(zoom);
       ui.textColorInput.value = color;
@@ -1429,7 +1658,7 @@
           : "Settings loaded for this session. Automatic saving is unavailable in this browser.";
         setStatus(message, isReady() ? "ready" : "idle");
       } catch {
-        setStatus("Could not import settings. Check the numeric and color values.", "error");
+        setStatus("Could not import settings. Check the settings values.", "error");
       }
     }
 
@@ -1516,33 +1745,44 @@
 
     async function restoreConnectedSettingsFile() {
       const handle = await getStoredFileHandle("settings");
-      if (!handle) return;
+      if (!handle) return null;
 
-      const canRead = await hasFilePermission(handle, false, "read");
-      const canWrite = await hasFilePermission(handle, false, "readwrite");
       state.settingsFileHandle = null;
-      state.settingsReconnectHandle = canRead && canWrite ? null : handle;
+      state.settingsReconnectHandle = handle;
 
-      if (canRead) {
-        try {
-          const file = await handle.getFile();
-          if (!file.size) throw new Error("Settings file is empty");
-          applySettingsObject(JSON.parse(await file.text()));
-
-          state.settingsFileHandle = canWrite ? handle : null;
-          setSettingsConnectionState(canWrite, !canWrite);
-          if (!canWrite) {
-            setStatus("Settings loaded. Reconnect settings.json to restore automatic saving.");
-          }
-        } catch {
-          state.settingsFileHandle = null;
-          state.settingsReconnectHandle = handle;
+      try {
+        // Read access is sufficient to synchronize the UI. Write access is checked
+        // afterward so an expired write grant cannot block settings restoration.
+        const canRead = await hasFilePermission(handle, false, "read");
+        if (!canRead) {
           setSettingsConnectionState(false, true);
-          setStatus("Stored settings.json could not be read. Import it again.", "error");
+          setStatus("Reconnect settings.json to load it and restore automatic saving.");
+          return null;
         }
-      } else {
+
+        const file = await handle.getFile();
+        if (!file.size) throw new Error("Settings file is empty");
+        const parsedSettings = JSON.parse(await file.text());
+        applySettingsObject(parsedSettings);
+
+        let canWrite = false;
+        try {
+          canWrite = await hasFilePermission(handle, false, "readwrite");
+        } catch { /* The values can still load with read-only access. */ }
+
+        state.settingsFileHandle = canWrite ? handle : null;
+        state.settingsReconnectHandle = canWrite ? null : handle;
+        setSettingsConnectionState(canWrite, !canWrite);
+        if (!canWrite) {
+          setStatus("Settings loaded. Reconnect settings.json to restore automatic saving.");
+        }
+        return parsedSettings;
+      } catch {
+        state.settingsFileHandle = null;
+        state.settingsReconnectHandle = handle;
         setSettingsConnectionState(false, true);
-        setStatus("Reconnect settings.json to load it and restore automatic saving.");
+        setStatus("Stored settings.json could not be read. Import it again.", "error");
+        return null;
       }
     }
 
@@ -1587,8 +1827,19 @@
     }
 
     async function initializeFilePersistence() {
-      await restoreConnectedSettingsFile();
+      const restoredSettings = await restoreConnectedSettingsFile();
       await restoreRecentFiles(false);
+
+      // File restoration updates filenames and readiness asynchronously. Apply the
+      // linked JSON once more afterward so its UI values always win on page reload.
+      if (restoredSettings) {
+        applySettingsObject({
+          ...restoredSettings,
+          videoFileName: state.lastVideoFileName ?? restoredSettings.videoFileName,
+          scriptFileName: state.lastScriptFileName ?? restoredSettings.scriptFileName
+        });
+        resetPlaybackState();
+      }
     }
 
     ui.chooseVideo.addEventListener("click", chooseVideoFile);
@@ -1641,6 +1892,7 @@
       applyMuteState(!ui.video.muted);
       saveSettings(true);
     });
+    ui.validateTimingsButton.addEventListener("click", validateScriptTimings);
 
     ui.segmentSlider.addEventListener("input", () => {
       if (state.activeIndex < 0) return;
@@ -1669,8 +1921,18 @@
       resetPlaybackState
     ));
 
-    ui.pauseCharactersInput.addEventListener("input", () => saveSettings());
-    ui.pauseCharactersInput.addEventListener("change", () => saveSettings(true));
+    ui.pauseCharactersInput.addEventListener("input", () => {
+      resetPlaybackState();
+      saveSettings();
+    });
+    ui.pauseCharactersInput.addEventListener("change", () => {
+      resetPlaybackState();
+      saveSettings(true);
+    });
+    ui.pauseOnSlideChange.addEventListener("change", () => {
+      resetPlaybackState();
+      saveSettings(true);
+    });
 
     ui.endPulse.addEventListener("input", () => handleDecimalSettingInput(
       ui.endPulse,
@@ -1708,14 +1970,15 @@
 
     document.querySelector("#openSettings").addEventListener("click", () => ui.settingsDialog.showModal());
     document.querySelector("#closeSettings").addEventListener("click", () => ui.settingsDialog.close());
-    ui.settingsDialog.addEventListener("click", event => {
-      if (event.target === ui.settingsDialog) ui.settingsDialog.close();
-    });
+
+    document.querySelector("#closeTimingDialog").addEventListener("click", () => ui.timingDialog.close());
 
     document.querySelector("#openInfo").addEventListener("click", () => ui.infoDialog.showModal());
     document.querySelector("#closeInfo").addEventListener("click", () => ui.infoDialog.close());
-    ui.infoDialog.addEventListener("click", event => {
-      if (event.target === ui.infoDialog) ui.infoDialog.close();
+
+    // Keep every popup open until its visible X button is used.
+    [ui.settingsDialog, ui.timingDialog, ui.infoDialog].forEach(dialog => {
+      dialog.addEventListener("cancel", event => event.preventDefault());
     });
 
     document.querySelector("#exportSettings").addEventListener("click", exportSettings);
@@ -1731,7 +1994,7 @@
     document.addEventListener("keydown", event => {
       const target = event.target instanceof Element ? event.target : null;
       const isEditing = target?.closest("input, textarea, select, [contenteditable='true']");
-      if (event.code !== "Space" || event.repeat || isEditing || ui.settingsDialog.open || ui.infoDialog.open) return;
+      if (event.code !== "Space" || event.repeat || isEditing || ui.settingsDialog.open || ui.timingDialog.open || ui.infoDialog.open) return;
       event.preventDefault();
       ui.video.paused ? playPresentation() : pausePresentation();
     });

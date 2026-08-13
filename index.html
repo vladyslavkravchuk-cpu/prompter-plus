@@ -420,7 +420,7 @@
 
     .slider-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 42px;
+      grid-template-columns: minmax(0, 1fr) minmax(72px, max-content);
       align-items: center;
       gap: 14px;
     }
@@ -601,8 +601,8 @@
 
       <div class="slider-row">
         <label class="sr-only" for="segmentSlider">Position within current segment</label>
-        <input id="segmentSlider" type="range" min="0" max="1" step="0.001" value="0" disabled>
-        <output class="slider-value" id="sliderValue" for="segmentSlider">0.00</output>
+        <input id="segmentSlider" type="range" min="0" max="1" step="0.01" value="0" disabled>
+        <output class="slider-value" id="sliderValue" for="segmentSlider">0 / 0 sec</output>
       </div>
     </section>
   </main>
@@ -616,9 +616,9 @@
       <div class="guide">
         <ol>
           <li><strong>Files:</strong> choose a video and UTF-8 TXT script. Use one <code>[seconds] Text</code> segment per line; blank lines, comments beginning with <code>#</code>, and invalid lines are ignored.</li>
-          <li><strong>Timing:</strong> Start video and Slider switch pause accept non-negative decimals. The pause stays inside each segment. End warning pulses the border red once per second; zero or negative disables it.</li>
+          <li><strong>Timing:</strong> Start video and Slider switch pause accept non-negative decimals. The pause stays inside each segment. End warning pulses the border red once per second; zero or negative disables it. Changing any timing value resets playback to the first segment.</li>
           <li><strong>Words:</strong> timing is distributed evenly. Each word changes from Main text color to Read text color in about 0.1 seconds, followed by the switch pause.</li>
-          <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Segment boxes and the slider seek everything together.</li>
+          <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Restart preserves the current play/pause state. Segment boxes and the slider seek everything together; its label shows elapsed and total segment seconds.</li>
           <li><strong>Audio:</strong> muted by default; use Mute/Unmute to change and save the state.</li>
           <li><strong>View:</strong> Zoom scales the full interface from 25–100%.</li>
           <li><strong>Next start:</strong> recent files restore automatically when permitted; otherwise use Restore recent files.</li>
@@ -878,6 +878,10 @@
       return Number.isInteger(seconds) ? String(seconds) : String(Number(seconds.toFixed(3)));
     }
 
+    function formatSliderSeconds(seconds) {
+      return String(Number(Math.max(0, seconds).toFixed(1)));
+    }
+
     // Only lines that begin with [positive integer or float] become segments.
     function parseScript(source) {
       const parsed = [];
@@ -1052,16 +1056,16 @@
         state.warningPulseIndex = -1;
         state.warningSegmentIndex = -1;
         ui.stage.classList.remove("pulse-warning");
+        ui.segmentSlider.max = "1";
         ui.segmentSlider.value = "0";
-        ui.sliderValue.value = "0.00";
+        ui.segmentSlider.setAttribute("aria-valuetext", "0 of 0 seconds");
+        ui.sliderValue.value = "0 / 0 sec";
         ui.timeReadout.textContent = "00:00 / 00:00";
         return;
       }
 
       const segment = state.segments[index];
       const elapsed = clamp(state.scriptTime - segment.start, 0, segment.duration);
-      const progress = segment.duration ? elapsed / segment.duration : 0;
-
       if (state.renderedPromptIndex !== index) renderPromptWords(segment, index);
       const timing = updatePromptWordColors(segment, elapsed);
       const isBreathingPause = timing.pauseDuration > 0 && elapsed >= timing.dictationDuration;
@@ -1070,8 +1074,12 @@
       ui.segmentKicker.textContent = `Segment ${index + 1} of ${state.segments.length} · ${elapsed.toFixed(1)} / ${formatDurationLabel(segment.duration)} sec${isBreathingPause ? " · Breathing pause" : ""}`;
       ui.promptText.classList.remove("empty");
       ui.promptText.style.color = "";
-      ui.segmentSlider.value = String(progress);
-      ui.sliderValue.value = progress.toFixed(2);
+      const elapsedLabel = formatSliderSeconds(elapsed);
+      const durationLabel = formatDurationLabel(segment.duration);
+      ui.segmentSlider.max = String(segment.duration);
+      ui.segmentSlider.value = String(elapsed);
+      ui.segmentSlider.setAttribute("aria-valuetext", `${elapsedLabel} of ${durationLabel} seconds`);
+      ui.sliderValue.value = `${elapsedLabel} / ${durationLabel} sec`;
       ui.timeReadout.textContent = `${formatSeconds(state.scriptTime)} / ${formatSeconds(state.totalDuration)}`;
 
       [...ui.segmentGrid.children].forEach((button, buttonIndex) => {
@@ -1145,11 +1153,23 @@
       if (state.videoReady) updatePresentation(clamp(ui.video.currentTime - getStartOffset(), 0, state.totalDuration));
     }
 
+    function resetPlaybackState() {
+      ui.video.pause();
+      stopAnimationLoop();
+      setPlaybackUi(false);
+      state.scriptTime = 0;
+      state.warningPulseIndex = -1;
+      state.warningSegmentIndex = -1;
+      ui.stage.classList.remove("pulse-warning");
+      if (state.videoReady) ui.video.currentTime = videoTimeForScriptTime(0);
+      updatePresentation(0);
+    }
+
     async function restartPresentation() {
       if (!isReady()) return;
-      pausePresentation();
-      seekPresentation(0);
-      await playPresentation();
+      const shouldResume = !ui.video.paused;
+      resetPlaybackState();
+      if (shouldResume) await playPresentation();
     }
 
     function loadDefaultSettings() {
@@ -1561,42 +1581,39 @@
     ui.segmentSlider.addEventListener("input", () => {
       if (state.activeIndex < 0) return;
       const segment = state.segments[state.activeIndex];
-      const progress = Number(ui.segmentSlider.value);
-      seekPresentation(segment.start + progress * segment.duration);
+      const elapsed = clamp(Number(ui.segmentSlider.value), 0, segment.duration);
+      seekPresentation(segment.start + elapsed);
     });
 
-    ui.startOffset.addEventListener("input", () => handleDecimalSettingInput(ui.startOffset));
+    ui.startOffset.addEventListener("input", () => handleDecimalSettingInput(
+      ui.startOffset,
+      resetPlaybackState
+    ));
     ui.startOffset.addEventListener("change", () => normalizeDecimalSetting(
       ui.startOffset,
       DEFAULT_SETTINGS.startVideoFromSec,
-      () => { if (state.videoReady) seekPresentation(state.scriptTime); }
+      resetPlaybackState
     ));
 
     ui.slidePause.addEventListener("input", () => handleDecimalSettingInput(
       ui.slidePause,
-      () => updatePresentation(state.scriptTime)
+      resetPlaybackState
     ));
     ui.slidePause.addEventListener("change", () => normalizeDecimalSetting(
       ui.slidePause,
       DEFAULT_SETTINGS.slidePauseSec,
-      () => updatePresentation(state.scriptTime)
+      resetPlaybackState
     ));
 
     ui.endPulse.addEventListener("input", () => handleDecimalSettingInput(
       ui.endPulse,
-      () => {
-        state.warningPulseIndex = -1;
-        updatePresentation(state.scriptTime);
-      },
+      resetPlaybackState,
       true
     ));
     ui.endPulse.addEventListener("change", () => normalizeDecimalSetting(
       ui.endPulse,
       DEFAULT_SETTINGS.endPulseSec,
-      () => {
-        state.warningPulseIndex = -1;
-        updatePresentation(state.scriptTime);
-      },
+      resetPlaybackState,
       true
     ));
 

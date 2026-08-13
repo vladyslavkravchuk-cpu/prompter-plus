@@ -38,11 +38,11 @@ Each segment must be on a separate line and begin with its duration in seconds i
 ### Playback controls
 
 - **Play/Pause** is one button. Its label changes with the current playback state.
-- **Restart** returns to the first segment and starts playback again.
+- **Restart** returns to the first segment and configured video start position. If playback was paused, it remains paused; if it was playing, it continues playing from the start.
 - **Mute/Unmute** controls video audio. Videos are muted by default, and the choice is saved.
 - Click a numbered segment box, such as `3(8)`, to jump to the beginning of that segment. The first number is the segment number; the number in parentheses is its duration in seconds.
 - Completed segment boxes turn green.
-- Drag the segment slider from `0.00` to `1.00` to move within the current segment. The video, text, timing, and color progress move together.
+- Drag the segment slider to move through the current segment in seconds. Its right-hand label shows elapsed and total segment time, such as `0 / 8 sec`. The video, text, timing, and color progress move together.
 - Use the **Zoom** field beside the information button to scale the complete interface from 100% down to 25%.
 - Use **Main text color** for unread words and **Read text color** for words already spoken.
 - Press the space bar to play or pause whenever the page is focused. Editable fields and the information dialog are excluded.
@@ -58,6 +58,8 @@ The video-and-text border pulses red once per second during the configured end-w
 ### Start offset and settings
 
 **Start video from** defines which second of the video corresponds to the start of segment 1. For example, a value of `20` starts the prompter timeline at 20 seconds into the video.
+
+Changing Start video from, Slider switch pause, or End warning pauses playback and resets the video, prompt, progress, and segment slider to the beginning of segment 1.
 
 The connected `settings.json` is the only persistent settings store; Prompter+ does not use `localStorage`. Once connected, valid changes to all seven controls and the selected filenames update the file automatically. Start video and Slider switch pause accept non-negative whole or fractional seconds. End warning also accepts negative values to disable the warning.
 

@@ -10,14 +10,13 @@ Prompter+ runs entirely in the browser from a single `index.html` file. It does 
 
 ## How to use it
 
-1. Open `index.html` in a modern browser.
-2. Click **Choose video** and select a local video file.
-3. Click **Choose script** and select a UTF-8 `.txt` script.
-4. If necessary, set **Start video from** to the point in the video where the first script segment should begin.
-5. Open **Settings** to configure Pause time, Pause characters, Pause on slide change, Zoom, Main text color, Read text color, and Slide end warning. Pause time defaults to `0.5` seconds.
-6. In **Pause characters**, enter comma-separated punctuation. The default is `.,!,?,...`; use three commas (`,,,`) to include comma itself. Each matching entry reserves one Pause time interval. **Pause on slide change** reserves one interval at the end and absorbs any configured terminal punctuation there.
-7. **Slide end warning** defaults to `2`, producing two red border pulses before each segment ends. Zero or a negative value disables it.
-8. When both files are loaded and the status says **Ready**, click **Play**.
+1. Open `index.html`, preferably in Google Chrome or another Chromium-based browser. Firefox can run Prompter+, but it cannot automatically synchronize changes back to a linked `settings.json`; use **Export settings** after changes to save a new copy manually.
+2. Click **Choose video** and **Choose script** to select the local video and UTF-8 speech text file.
+3. Prepare the speech using the format described below. The format is intentionally flexible: each segment needs a duration and its text. Use the script-format example below—or a separately supplied example speech—as a template, then replace its timing and copy with your own. If you reuse an R&D sample, remove that material unless R&D is actually your topic 🙂. Decimal timing supports either a dot or comma, such as `[8.2]` or `[8,2]`, for more precise video synchronization.
+4. Set **Start video from** to the video second at which your speech begins.
+5. Optionally open **Settings** to configure pauses, warning pulses, zoom, and text colors. Importing `settings.json` replaces all current settings and makes that file the automatic save target for the current Chrome session.
+6. Click **Validate timings**. Prompter+ checks whether configured pauses exceed any segment's time budget and displays a popup if something needs to be corrected.
+7. When the status says **Ready**, click **Play** or press the space bar. That is all you need to start 🙂.
 
 Video and script remain visibly unlinked after reloading or reopening `index.html`. In compatible Chromium-based browsers, their private file handles are remembered but remain dormant. Manually importing a JSON that references the same filenames reconnects them after permission is granted. If the handles are unavailable, choose both files again.
 

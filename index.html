@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>🎥 Prompter+</title>
+  <style>
+    :root {
+      --bg: #0d100f;
+      --panel: #151a18;
+      --panel-raised: #1b211f;
+      --line: #303835;
+      --text: #f2f4f1;
+      --muted: #98a29d;
+      --accent: #b9f7cf;
+      --accent-dark: #173e29;
+      --active: #d9eedf;
+      --danger: #ffb4a9;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(87, 145, 107, 0.15), transparent 42rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input { font: inherit; }
+
+    button {
+      color: inherit;
+      border: 1px solid var(--line);
+      background: var(--panel-raised);
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) { border-color: #64716b; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid rgba(185, 247, 207, 0.3);
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: not-allowed; opacity: 0.4; }
+
+    .app {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+      zoom: var(--app-zoom, 1);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 720;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 16px rgba(185, 247, 207, 0.7);
+    }
+
+    .info-button {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-family: Georgia, serif;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    .top-setting-button {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .top-setting-button.connected {
+      border-color: #52745e;
+      background: #142019;
+      color: #b8d9c1;
+    }
+    .top-setting-button.connected:disabled { cursor: default; opacity: 1; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .zoom-control,
+    .color-control {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel-raised);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .zoom-control input {
+      width: 44px;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 750;
+      text-align: right;
+      appearance: textfield;
+    }
+
+    .zoom-control input::-webkit-inner-spin-button,
+    .zoom-control input::-webkit-outer-spin-button { margin: 0; }
+
+    .color-control input {
+      width: 24px;
+      height: 22px;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid #4a554f;
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .color-control input::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-control input::-webkit-color-swatch { border: 0; }
+
+    .setup-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) repeat(3, minmax(145px, 0.55fr));
+      gap: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(21, 26, 24, 0.9);
+    }
+
+    .file-picker {
+      min-width: 0;
+      height: 64px;
+      padding: 0 16px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .file-picker.loaded {
+      border-color: #4f8060;
+      background: #17251d;
+    }
+
+    .picker-icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #262e2b;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .picker-copy { min-width: 0; }
+    .picker-title { display: block; font-size: 13px; font-weight: 700; }
+    .picker-file {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .offset-field {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 4px;
+    }
+
+    .offset-field label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    .number-wrap { display: flex; align-items: center; gap: 8px; }
+    .number-wrap input {
+      width: 100%;
+      height: 35px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #101412;
+      color: var(--text);
+    }
+    .number-wrap input[aria-invalid="true"] {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px rgba(255, 180, 169, 0.12);
+    }
+    .unit { color: var(--muted); font-size: 12px; }
+
+    .ready-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+      margin: 0 2px 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .ready-dot { width: 7px; height: 7px; border-radius: 50%; background: #5c6661; }
+    .ready-line.ready { color: var(--accent); }
+    .ready-line.ready .ready-dot { background: var(--accent); box-shadow: 0 0 10px rgba(185, 247, 207, 0.5); }
+    .ready-line.error { color: var(--danger); }
+    .ready-line.error .ready-dot { background: var(--danger); }
+    .restore-files {
+      min-height: 28px;
+      margin-left: auto;
+      padding: 0 10px;
+      border-radius: 7px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .stage {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #060807;
+      box-shadow: 0 22px 70px rgba(0, 0, 0, 0.25);
+    }
+
+    .stage.pulse-warning { animation: warning-pulse 620ms ease-out; }
+
+    @keyframes warning-pulse {
+      0%, 100% { border-color: var(--line); box-shadow: 0 22px 70px rgba(0, 0, 0, 0.25); }
+      38% { border-color: rgba(255, 92, 92, 0.9); box-shadow: 0 0 22px rgba(255, 70, 70, 0.38), 0 22px 70px rgba(0, 0, 0, 0.25); }
+    }
+
+    .video-shell {
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: 16 / 9;
+      max-height: 62vh;
+      background: #050605;
+    }
+
+    video { width: 100%; height: 100%; object-fit: contain; display: none; }
+    video.has-source { display: block; }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 8px;
+      color: #727b77;
+      text-align: center;
+      pointer-events: none;
+    }
+    .video-placeholder strong { color: #a6afaa; font-size: 14px; }
+    .video-placeholder span { font-size: 12px; }
+    video.has-source + .video-placeholder { display: none; }
+
+    .prompt-area {
+      min-height: 148px;
+      padding: 26px clamp(22px, 6vw, 76px) 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-top: 1px solid #202522;
+      background: linear-gradient(180deg, #101412, #0b0e0d);
+      text-align: center;
+    }
+
+    .segment-kicker {
+      min-height: 16px;
+      margin-bottom: 10px;
+      color: #77817c;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .prompt-text {
+      margin: 0;
+      max-width: 940px;
+      color: rgb(235, 238, 234);
+      font-size: clamp(21px, 3vw, 36px);
+      font-weight: 620;
+      line-height: 1.3;
+      text-wrap: balance;
+    }
+
+    .prompt-text.empty { color: #646d68; font-size: clamp(18px, 2.2vw, 26px); font-weight: 520; }
+
+    .prompt-word { transition: none; }
+
+    .controls {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .transport {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .transport-actions {
+      grid-column: 2;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .transport button {
+      min-width: 84px;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .transport .primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #0d1a12;
+    }
+
+    .transport .time-readout {
+      grid-column: 3;
+      justify-self: end;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+
+    .progress-label {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .segment-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 37px;
+      margin-bottom: 14px;
+    }
+
+    .segment-chip {
+      min-width: 58px;
+      height: 35px;
+      padding: 0 10px;
+      border-radius: 8px;
+      color: #aab2ae;
+      font-size: 12px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+    .segment-chip.completed {
+      border-color: #4d8c62;
+      background: var(--accent-dark);
+      color: var(--accent);
+    }
+    .segment-chip.active {
+      border-color: var(--active);
+      box-shadow: inset 0 0 0 1px var(--active);
+      color: var(--text);
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 42px;
+      align-items: center;
+      gap: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="range"]:disabled { cursor: not-allowed; opacity: 0.35; }
+    .slider-value { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+
+    dialog {
+      width: min(560px, calc(100% - 28px));
+      max-height: calc(100vh - 36px);
+      padding: 0;
+      border: 1px solid #4a554f;
+      border-radius: 14px;
+      background: #171c1a;
+      color: var(--text);
+      box-shadow: 0 24px 90px rgba(0, 0, 0, 0.65);
+    }
+    dialog::backdrop { background: rgba(3, 5, 4, 0.72); backdrop-filter: blur(3px); }
+    .dialog-inner { padding: 22px; }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .dialog-head h2 { margin: 0; font-size: 19px; }
+    .dialog-close { width: 32px; height: 32px; border-radius: 8px; font-size: 18px; }
+    .guide { color: #bec5c1; font-size: 13px; line-height: 1.58; }
+    .guide ol { padding-left: 20px; }
+    .guide code {
+      padding: 2px 5px;
+      border: 1px solid #39413d;
+      border-radius: 4px;
+      background: #0d100f;
+      color: #d8e8dc;
+    }
+    .script-example {
+      margin: 8px 0 16px;
+      padding: 12px;
+      overflow-x: auto;
+      border: 1px solid #39413d;
+      border-radius: 7px;
+      background: #0d100f;
+      color: #d8e8dc;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .script-example code { padding: 0; border: 0; background: transparent; color: inherit; }
+    .guide a { color: var(--accent); }
+    .note { padding: 10px 12px; border-left: 3px solid #60846d; background: #111713; color: #aab6af; }
+    .signature { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: #9da7a2; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 760px) {
+      .app { width: min(100% - 20px, 1120px); padding-top: 14px; }
+      .setup-panel { grid-template-columns: 1fr 1fr; }
+      .offset-field { grid-column: auto; padding: 4px 2px; }
+      .video-shell { max-height: none; }
+      .prompt-area { min-height: 130px; }
+    }
+
+    @media (max-width: 500px) {
+      .topbar { align-items: flex-start; }
+      .top-actions { max-width: 200px; }
+      .setup-panel { grid-template-columns: 1fr; }
+      .offset-field { grid-column: auto; }
+      .transport { grid-template-columns: 1fr; gap: 8px; }
+      .transport-actions { grid-column: 1; }
+      .transport button { min-width: 84px; padding: 0 10px; }
+      .transport .time-readout { grid-column: 1; justify-self: center; text-align: center; }
+      .segment-chip { min-width: 54px; flex: 1 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span aria-hidden="true">🎥</span> Prompter+</div>
+      <div class="top-actions">
+        <label class="zoom-control" for="zoomInput">Zoom <input id="zoomInput" type="number" min="25" max="100" step="5" value="100" aria-label="Overall zoom percentage"><span aria-hidden="true">%</span></label>
+        <label class="color-control" for="textColorInput">Main text color <input id="textColorInput" type="color" value="#ebeeea" aria-label="Main unread text color"></label>
+        <label class="color-control" for="readTextColorInput">Read text color <input id="readTextColorInput" type="color" value="#999b98" aria-label="Already-read text color"></label>
+        <button class="top-setting-button" id="importSettings" type="button">Import settings</button>
+        <button class="top-setting-button" id="reconnectSettings" type="button" hidden>Reconnect settings</button>
+        <button class="top-setting-button" id="exportSettings" type="button">Export settings</button>
+        <input class="sr-only" id="settingsInput" type="file" accept=".json,application/json">
+        <button class="info-button" id="openInfo" type="button" aria-label="Open instructions">i</button>
+      </div>
+    </header>
+
+    <section class="setup-panel" aria-label="Presentation files and timing">
+      <button class="file-picker" id="chooseVideo" type="button">
+        <span class="picker-icon" aria-hidden="true">VID</span>
+        <span class="picker-copy">
+          <span class="picker-title">Choose video</span>
+          <span class="picker-file" id="videoFileName">No file selected</span>
+        </span>
+      </button>
+      <input class="sr-only" id="videoInput" type="file" accept="video/*">
+
+      <button class="file-picker" id="chooseScript" type="button">
+        <span class="picker-icon" aria-hidden="true">TXT</span>
+        <span class="picker-copy">
+          <span class="picker-title">Choose script</span>
+          <span class="picker-file" id="scriptFileName">No file selected</span>
+        </span>
+      </button>
+      <input class="sr-only" id="scriptInput" type="file" accept=".txt,text/plain">
+
+      <div class="offset-field">
+        <label for="startOffset">Start video from</label>
+        <div class="number-wrap">
+          <input id="startOffset" type="number" min="0" step="0.1" inputmode="decimal" value="0">
+          <span class="unit">sec</span>
+        </div>
+      </div>
+
+      <div class="offset-field">
+        <label for="slidePause">Slider switch pause</label>
+        <div class="number-wrap">
+          <input id="slidePause" type="number" min="0" step="0.1" inputmode="decimal" value="0.5">
+          <span class="unit">sec</span>
+        </div>
+      </div>
+
+      <div class="offset-field">
+        <label for="endPulse">End warning</label>
+        <div class="number-wrap">
+          <input id="endPulse" type="number" step="0.1" inputmode="decimal" value="2">
+          <span class="unit">sec</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="ready-line" id="readyLine" role="status" aria-live="polite">
+      <span class="ready-dot" aria-hidden="true"></span>
+      <span id="readyText">Choose a video and a script to begin.</span>
+      <button class="restore-files" id="restoreFiles" type="button" hidden>Restore recent files</button>
+    </div>
+
+    <section class="stage" id="stage" aria-label="Video and current prompt">
+      <div class="video-shell">
+        <video id="video" preload="metadata" playsinline muted></video>
+        <div class="video-placeholder">
+          <strong>Your video will appear here</strong>
+          <span>Choose a local video file above.</span>
+        </div>
+      </div>
+      <div class="prompt-area" aria-live="polite">
+        <div class="segment-kicker" id="segmentKicker"></div>
+        <p class="prompt-text empty" id="promptText">Your current script segment will appear here.</p>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Playback controls">
+      <div class="transport">
+        <div class="transport-actions">
+          <button class="primary" id="playPauseButton" type="button" disabled>▶️ Play</button>
+          <button id="restartButton" type="button" disabled>🔄 Restart</button>
+          <button id="muteButton" type="button" aria-pressed="true">🔊 Unmute</button>
+        </div>
+        <span class="time-readout" id="timeReadout">00:00 / 00:00</span>
+      </div>
+
+      <p class="progress-label">Segments</p>
+      <div class="segment-grid" id="segmentGrid" aria-label="Script segments"></div>
+
+      <div class="slider-row">
+        <label class="sr-only" for="segmentSlider">Position within current segment</label>
+        <input id="segmentSlider" type="range" min="0" max="1" step="0.001" value="0" disabled>
+        <output class="slider-value" id="sliderValue" for="segmentSlider">0.00</output>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="infoDialog" aria-labelledby="infoTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="infoTitle">How to use Prompter+</h2>
+        <button class="dialog-close" id="closeInfo" type="button" aria-label="Close instructions">&times;</button>
+      </div>
+      <div class="guide">
+        <ol>
+          <li><strong>Files:</strong> choose a video and UTF-8 TXT script. Use one <code>[seconds] Text</code> segment per line; blank lines, comments beginning with <code>#</code>, and invalid lines are ignored.</li>
+          <li><strong>Timing:</strong> Start video and Slider switch pause accept non-negative decimals. The pause stays inside each segment. End warning pulses the border red once per second; zero or negative disables it.</li>
+          <li><strong>Words:</strong> timing is distributed evenly. Each word changes from Main text color to Read text color in about 0.1 seconds, followed by the switch pause.</li>
+          <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Segment boxes and the slider seek everything together.</li>
+          <li><strong>Audio:</strong> muted by default; use Mute/Unmute to change and save the state.</li>
+          <li><strong>View:</strong> Zoom scales the full interface from 25–100%.</li>
+          <li><strong>Next start:</strong> recent files restore automatically when permitted; otherwise use Restore recent files.</li>
+        </ol>
+
+        <p><strong>Example script.txt:</strong></p>
+        <pre class="script-example"><code>[5] Text for the first segment, shown for five seconds.
+[10] Text for the second segment, shown for ten seconds.
+
+# This is a comment and will be ignored.
+
+[6] Text for the third segment, shown for six seconds.</code></pre>
+
+        <p class="note">Settings persist only in settings.json—no localStorage is used. Import always chooses and connects a new file; Reconnect restores the previous file. A disabled ✓ confirms automatic saving. Choose “Allow on every visit” when offered. Export downloads the current values. Local paths remain private.</p>
+
+        <p><strong>Source:</strong> <a href="https://github.com/vladyslavkravchuk-cpu/prompter-plus" target="_blank" rel="noopener noreferrer">Prompter+ on GitHub</a></p>
+        <p class="signature">Made with love ❤️</p>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    // All application state lives here so the file remains easy to extend.
+    const state = {
+      segments: [],
+      totalDuration: 0,
+      scriptTime: 0,
+      activeIndex: -1,
+      renderedPromptIndex: -1,
+      warningPulseIndex: -1,
+      warningSegmentIndex: -1,
+      videoReady: false,
+      scriptReady: false,
+      videoFileHandle: null,
+      scriptFileHandle: null,
+      lastVideoFileName: null,
+      lastScriptFileName: null,
+      objectUrl: null,
+      animationFrame: null,
+      settingsFileHandle: null,
+      settingsReconnectHandle: null,
+      settingsWriteTimer: null,
+      settingsWriteChain: Promise.resolve()
+    };
+
+    const DEFAULT_SETTINGS = {
+      startVideoFromSec: 0,
+      slidePauseSec: 0.5,
+      endPulseSec: 2,
+      zoomPercent: 100,
+      textColor: "#ebeeea",
+      readTextColor: "#999b98",
+      videoMuted: true,
+      videoFileName: null,
+      scriptFileName: null
+    };
+    const FILE_HANDLE_DB = "prompter-plus-local-files";
+    const FILE_HANDLE_STORE = "handles";
+
+    const ui = {
+      video: document.querySelector("#video"),
+      videoInput: document.querySelector("#videoInput"),
+      scriptInput: document.querySelector("#scriptInput"),
+      chooseVideo: document.querySelector("#chooseVideo"),
+      chooseScript: document.querySelector("#chooseScript"),
+      videoFileName: document.querySelector("#videoFileName"),
+      scriptFileName: document.querySelector("#scriptFileName"),
+      startOffset: document.querySelector("#startOffset"),
+      slidePause: document.querySelector("#slidePause"),
+      endPulse: document.querySelector("#endPulse"),
+      zoomInput: document.querySelector("#zoomInput"),
+      textColorInput: document.querySelector("#textColorInput"),
+      readTextColorInput: document.querySelector("#readTextColorInput"),
+      readyLine: document.querySelector("#readyLine"),
+      readyText: document.querySelector("#readyText"),
+      stage: document.querySelector("#stage"),
+      promptText: document.querySelector("#promptText"),
+      segmentKicker: document.querySelector("#segmentKicker"),
+      playPauseButton: document.querySelector("#playPauseButton"),
+      restartButton: document.querySelector("#restartButton"),
+      muteButton: document.querySelector("#muteButton"),
+      timeReadout: document.querySelector("#timeReadout"),
+      segmentGrid: document.querySelector("#segmentGrid"),
+      segmentSlider: document.querySelector("#segmentSlider"),
+      sliderValue: document.querySelector("#sliderValue"),
+      infoDialog: document.querySelector("#infoDialog"),
+      importSettings: document.querySelector("#importSettings"),
+      reconnectSettings: document.querySelector("#reconnectSettings"),
+      settingsInput: document.querySelector("#settingsInput"),
+      restoreFiles: document.querySelector("#restoreFiles")
+    };
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function parseDecimal(input, allowNegative = false) {
+      const raw = input.value.trim();
+      const pattern = allowNegative ? /^-?\d+(?:\.\d+)?$/ : /^\d+(?:\.\d+)?$/;
+      if (!pattern.test(raw)) return null;
+      const value = Number(raw);
+      return Number.isFinite(value) && (allowNegative || value >= 0) ? value : null;
+    }
+
+    function getStartOffset() {
+      return parseDecimal(ui.startOffset) ?? DEFAULT_SETTINGS.startVideoFromSec;
+    }
+
+    function getSlidePauseSec() {
+      return parseDecimal(ui.slidePause) ?? DEFAULT_SETTINGS.slidePauseSec;
+    }
+
+    function getEndPulseSec() {
+      return parseDecimal(ui.endPulse, true) ?? DEFAULT_SETTINGS.endPulseSec;
+    }
+
+    function validateDecimalInput(input, allowNegative = false) {
+      const valid = parseDecimal(input, allowNegative) !== null;
+      input.setAttribute("aria-invalid", String(!valid));
+      const message = allowNegative
+        ? "Enter a decimal number, for example -1, 0, 0.5, or 2.25."
+        : "Enter a non-negative decimal number, for example 0, 0.5, or 2.25.";
+      input.setCustomValidity(valid ? "" : message);
+      if (valid) input.dataset.lastValidValue = input.value;
+      return valid;
+    }
+
+    function validateTimedSettings() {
+      const results = [
+        validateDecimalInput(ui.startOffset),
+        validateDecimalInput(ui.slidePause),
+        validateDecimalInput(ui.endPulse, true)
+      ];
+      return results.every(Boolean);
+    }
+
+    function handleDecimalSettingInput(input, onValid = () => {}, allowNegative = false) {
+      if (!validateDecimalInput(input, allowNegative)) return;
+      onValid();
+      saveSettings();
+    }
+
+    function normalizeDecimalSetting(input, fallback, onValid = () => {}, allowNegative = false) {
+      if (!validateDecimalInput(input, allowNegative)) {
+        input.value = input.dataset.lastValidValue || String(fallback);
+        validateDecimalInput(input, allowNegative);
+      }
+      onValid();
+      saveSettings(true);
+    }
+
+    function getZoomPercent() {
+      const value = Number.parseFloat(ui.zoomInput.value);
+      return Number.isFinite(value) ? clamp(value, 25, 100) : DEFAULT_SETTINGS.zoomPercent;
+    }
+
+    function applyZoom() {
+      document.documentElement.style.setProperty("--app-zoom", String(getZoomPercent() / 100));
+    }
+
+    function getTextColor() {
+      const value = ui.textColorInput.value;
+      return /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : DEFAULT_SETTINGS.textColor;
+    }
+
+    function getReadTextColor() {
+      const value = ui.readTextColorInput.value;
+      return /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : DEFAULT_SETTINGS.readTextColor;
+    }
+
+    function applyMuteState(muted) {
+      ui.video.muted = Boolean(muted);
+      ui.muteButton.textContent = ui.video.muted ? "🔊 Unmute" : "🔇 Mute";
+      ui.muteButton.setAttribute("aria-pressed", String(ui.video.muted));
+      ui.muteButton.setAttribute("aria-label", ui.video.muted ? "Unmute video audio" : "Mute video audio");
+    }
+
+    function openFileHandleDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(FILE_HANDLE_DB, 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(FILE_HANDLE_STORE)) {
+            request.result.createObjectStore(FILE_HANDLE_STORE);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function storeFileHandle(key, handle) {
+      if (!handle || !("indexedDB" in window)) return;
+      try {
+        const database = await openFileHandleDatabase();
+        const transaction = database.transaction(FILE_HANDLE_STORE, "readwrite");
+        transaction.objectStore(FILE_HANDLE_STORE).put(handle, key);
+        await new Promise((resolve, reject) => {
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+        database.close();
+      } catch { /* Some browsers cannot store file handles. */ }
+    }
+
+    async function getStoredFileHandle(key) {
+      if (!("indexedDB" in window)) return null;
+      try {
+        const database = await openFileHandleDatabase();
+        const transaction = database.transaction(FILE_HANDLE_STORE, "readonly");
+        const request = transaction.objectStore(FILE_HANDLE_STORE).get(key);
+        const handle = await new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error);
+        });
+        database.close();
+        return handle;
+      } catch {
+        return null;
+      }
+    }
+
+    async function removeStoredFileHandle(key) {
+      if (!("indexedDB" in window)) return;
+      try {
+        const database = await openFileHandleDatabase();
+        const transaction = database.transaction(FILE_HANDLE_STORE, "readwrite");
+        transaction.objectStore(FILE_HANDLE_STORE).delete(key);
+        await new Promise((resolve, reject) => {
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+        database.close();
+      } catch { /* Nothing to remove. */ }
+    }
+
+    async function hasFilePermission(handle, requestPermission, mode = "read") {
+      if (!handle?.queryPermission) return false;
+      const options = { mode };
+      if (requestPermission && handle.requestPermission) {
+        return await handle.requestPermission(options) === "granted";
+      }
+      return await handle.queryPermission(options) === "granted";
+    }
+
+    function formatSeconds(seconds) {
+      const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+      const minutes = Math.floor(safe / 60);
+      const remainder = Math.floor(safe % 60);
+      return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+    }
+
+    function formatDurationLabel(seconds) {
+      return Number.isInteger(seconds) ? String(seconds) : String(Number(seconds.toFixed(3)));
+    }
+
+    // Only lines that begin with [positive integer or float] become segments.
+    function parseScript(source) {
+      const parsed = [];
+      const linePattern = /^\[((?:\d+(?:\.\d+)?)|(?:\.\d+))\]\s*(.*)$/;
+
+      for (const rawLine of source.split(/\r?\n/)) {
+        if (rawLine.trim() === "" || rawLine.startsWith("#")) continue;
+        const match = rawLine.match(linePattern);
+        if (!match) continue;
+
+        const duration = Number.parseFloat(match[1]);
+        if (!Number.isFinite(duration) || duration <= 0) continue;
+        parsed.push({ duration, text: match[2].trim(), start: 0, end: 0 });
+      }
+
+      let cursor = 0;
+      for (const segment of parsed) {
+        segment.start = cursor;
+        cursor += segment.duration;
+        segment.end = cursor;
+      }
+      return { segments: parsed, totalDuration: cursor };
+    }
+
+    function isReady() {
+      return state.videoReady && state.scriptReady;
+    }
+
+    function setStatus(message, type = "idle") {
+      ui.readyText.textContent = message;
+      ui.readyLine.classList.toggle("ready", type === "ready");
+      ui.readyLine.classList.toggle("error", type === "error");
+    }
+
+    function setSettingsConnectionState(connected, needsPermission = false) {
+      ui.reconnectSettings.hidden = !connected && !needsPermission;
+      ui.reconnectSettings.disabled = connected;
+      ui.reconnectSettings.classList.toggle("connected", connected);
+      ui.reconnectSettings.textContent = connected ? "✓" : "Reconnect settings";
+      ui.reconnectSettings.setAttribute("aria-label", connected ? "Settings connected" : "Reconnect settings");
+      ui.reconnectSettings.title = connected
+        ? "Automatic settings saving is active."
+        : "Restore access to the previously connected settings.json file.";
+    }
+
+    function updateReadiness() {
+      const ready = isReady();
+      ui.playPauseButton.disabled = !ready;
+      ui.restartButton.disabled = !ready;
+      ui.segmentSlider.disabled = !state.scriptReady;
+
+      if (ready) {
+        ui.restoreFiles.hidden = true;
+        setStatus(`Ready — ${state.segments.length} segments, ${formatSeconds(state.totalDuration)} total.`, "ready");
+      } else if (state.scriptReady) {
+        setStatus("Script loaded. Choose a video to begin.");
+      } else if (state.videoReady) {
+        setStatus("Video loaded. Choose a valid script to begin.");
+      } else {
+        setStatus("Choose a video and a script to begin.");
+      }
+    }
+
+    function buildSegmentButtons() {
+      ui.segmentGrid.replaceChildren();
+      state.segments.forEach((segment, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "segment-chip";
+        button.textContent = `${index + 1}(${formatDurationLabel(segment.duration)})`;
+        button.title = `Jump to segment ${index + 1}`;
+        button.setAttribute("aria-label", `Segment ${index + 1}, ${formatDurationLabel(segment.duration)} seconds`);
+        button.addEventListener("click", () => seekPresentation(segment.start));
+        ui.segmentGrid.append(button);
+      });
+    }
+
+    function findSegmentIndex(time) {
+      if (!state.segments.length) return -1;
+      if (time >= state.totalDuration) return state.segments.length - 1;
+      const found = state.segments.findIndex(segment => time >= segment.start && time < segment.end);
+      return found < 0 ? 0 : found;
+    }
+
+    function interpolateTextColor(progress) {
+      // Move one word from the selected Main color to the selected Read color.
+      const mainHex = getTextColor().slice(1);
+      const readHex = getReadTextColor().slice(1);
+      const start = [0, 2, 4].map(offset => Number.parseInt(mainHex.slice(offset, offset + 2), 16));
+      const end = [0, 2, 4].map(offset => Number.parseInt(readHex.slice(offset, offset + 2), 16));
+      const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * progress));
+      return `rgb(${rgb.join(", ")})`;
+    }
+
+    function renderPromptWords(segment, index) {
+      const displayText = segment.text || "(No text in this segment)";
+      const tokens = displayText.match(/\S+\s*/g) || [displayText];
+      const fragment = document.createDocumentFragment();
+
+      for (const token of tokens) {
+        const word = document.createElement("span");
+        word.className = "prompt-word";
+        word.textContent = token;
+        fragment.append(word);
+      }
+
+      ui.promptText.replaceChildren(fragment);
+      state.renderedPromptIndex = index;
+    }
+
+    function updatePromptWordColors(segment, elapsed) {
+      const words = [...ui.promptText.querySelectorAll(".prompt-word")];
+      const pauseDuration = clamp(getSlidePauseSec(), 0, segment.duration);
+      const dictationDuration = Math.max(0, segment.duration - pauseDuration);
+
+      if (dictationDuration <= 0 || !words.length) {
+        words.forEach(word => { word.style.color = interpolateTextColor(1); });
+      } else {
+        const wordSlotDuration = dictationDuration / words.length;
+        const colorTransitionDuration = Math.min(0.1, wordSlotDuration);
+
+        // Words keep proportional timing, but each color change completes in about 0.1 seconds.
+        words.forEach((word, wordIndex) => {
+          const transitionStart = (wordIndex + 1) * wordSlotDuration - colorTransitionDuration;
+          const wordProgress = clamp((elapsed - transitionStart) / colorTransitionDuration, 0, 1);
+          word.style.color = interpolateTextColor(wordProgress);
+        });
+      }
+
+      return { pauseDuration, dictationDuration };
+    }
+
+    function triggerWarningPulse() {
+      ui.stage.classList.remove("pulse-warning");
+      void ui.stage.offsetWidth;
+      ui.stage.classList.add("pulse-warning");
+    }
+
+    function updateEndWarning(index, segment, elapsed) {
+      const warningDuration = getEndPulseSec();
+      const remaining = Math.max(0, segment.duration - elapsed);
+
+      if (state.warningSegmentIndex !== index) {
+        state.warningSegmentIndex = index;
+        state.warningPulseIndex = -1;
+        ui.stage.classList.remove("pulse-warning");
+      }
+
+      if (ui.video.paused || warningDuration <= 0 || remaining <= 0 || remaining > warningDuration) {
+        if (remaining > warningDuration || remaining <= 0) state.warningPulseIndex = -1;
+        return;
+      }
+
+      const pulseIndex = Math.floor(warningDuration - remaining + 0.02);
+      if (pulseIndex !== state.warningPulseIndex) {
+        state.warningPulseIndex = pulseIndex;
+        triggerWarningPulse();
+      }
+    }
+
+    function updatePresentation(time) {
+      state.scriptTime = clamp(time, 0, state.totalDuration);
+      const index = findSegmentIndex(state.scriptTime);
+      state.activeIndex = index;
+
+      if (index < 0) {
+        ui.segmentKicker.textContent = "";
+        ui.promptText.textContent = "Your current script segment will appear here.";
+        ui.promptText.classList.add("empty");
+        ui.promptText.style.color = "";
+        state.renderedPromptIndex = -1;
+        state.warningPulseIndex = -1;
+        state.warningSegmentIndex = -1;
+        ui.stage.classList.remove("pulse-warning");
+        ui.segmentSlider.value = "0";
+        ui.sliderValue.value = "0.00";
+        ui.timeReadout.textContent = "00:00 / 00:00";
+        return;
+      }
+
+      const segment = state.segments[index];
+      const elapsed = clamp(state.scriptTime - segment.start, 0, segment.duration);
+      const progress = segment.duration ? elapsed / segment.duration : 0;
+
+      if (state.renderedPromptIndex !== index) renderPromptWords(segment, index);
+      const timing = updatePromptWordColors(segment, elapsed);
+      const isBreathingPause = timing.pauseDuration > 0 && elapsed >= timing.dictationDuration;
+      updateEndWarning(index, segment, elapsed);
+
+      ui.segmentKicker.textContent = `Segment ${index + 1} of ${state.segments.length} · ${elapsed.toFixed(1)} / ${formatDurationLabel(segment.duration)} sec${isBreathingPause ? " · Breathing pause" : ""}`;
+      ui.promptText.classList.remove("empty");
+      ui.promptText.style.color = "";
+      ui.segmentSlider.value = String(progress);
+      ui.sliderValue.value = progress.toFixed(2);
+      ui.timeReadout.textContent = `${formatSeconds(state.scriptTime)} / ${formatSeconds(state.totalDuration)}`;
+
+      [...ui.segmentGrid.children].forEach((button, buttonIndex) => {
+        const completed = state.scriptTime >= state.segments[buttonIndex].end;
+        button.classList.toggle("completed", completed);
+        button.classList.toggle("active", buttonIndex === index && state.scriptTime < state.totalDuration);
+        button.setAttribute("aria-current", buttonIndex === index ? "true" : "false");
+      });
+    }
+
+    function videoTimeForScriptTime(scriptTime) {
+      const requested = getStartOffset() + scriptTime;
+      return Number.isFinite(ui.video.duration) ? clamp(requested, 0, ui.video.duration) : requested;
+    }
+
+    function seekPresentation(scriptTime) {
+      if (!state.scriptReady) return;
+      const nextTime = clamp(scriptTime, 0, state.totalDuration);
+      state.scriptTime = nextTime;
+      if (state.videoReady) ui.video.currentTime = videoTimeForScriptTime(nextTime);
+      updatePresentation(nextTime);
+    }
+
+    function stopAnimationLoop() {
+      if (state.animationFrame !== null) cancelAnimationFrame(state.animationFrame);
+      state.animationFrame = null;
+    }
+
+    function setPlaybackUi(isPlaying) {
+      ui.playPauseButton.textContent = isPlaying ? "⏸️ Pause" : "▶️ Play";
+      ui.playPauseButton.setAttribute("aria-label", isPlaying ? "Pause presentation" : "Play presentation");
+    }
+
+    function animationLoop() {
+      if (ui.video.paused || ui.video.ended) {
+        stopAnimationLoop();
+        return;
+      }
+
+      const scriptTime = clamp(ui.video.currentTime - getStartOffset(), 0, state.totalDuration);
+      updatePresentation(scriptTime);
+
+      if (scriptTime >= state.totalDuration) {
+        ui.video.pause();
+        updatePresentation(state.totalDuration);
+        return;
+      }
+      state.animationFrame = requestAnimationFrame(animationLoop);
+    }
+
+    async function playPresentation() {
+      if (!isReady()) return;
+      if (state.scriptTime >= state.totalDuration) seekPresentation(0);
+      ui.video.currentTime = videoTimeForScriptTime(state.scriptTime);
+      try {
+        await ui.video.play();
+        stopAnimationLoop();
+        state.animationFrame = requestAnimationFrame(animationLoop);
+      } catch (error) {
+        setPlaybackUi(false);
+        setStatus("Playback could not start. Try choosing the video again.", "error");
+      }
+    }
+
+    function pausePresentation() {
+      ui.video.pause();
+      stopAnimationLoop();
+      setPlaybackUi(false);
+      state.warningPulseIndex = -1;
+      ui.stage.classList.remove("pulse-warning");
+      if (state.videoReady) updatePresentation(clamp(ui.video.currentTime - getStartOffset(), 0, state.totalDuration));
+    }
+
+    async function restartPresentation() {
+      if (!isReady()) return;
+      pausePresentation();
+      seekPresentation(0);
+      await playPresentation();
+    }
+
+    function loadDefaultSettings() {
+      ui.startOffset.value = String(DEFAULT_SETTINGS.startVideoFromSec);
+      ui.slidePause.value = String(DEFAULT_SETTINGS.slidePauseSec);
+      ui.endPulse.value = String(DEFAULT_SETTINGS.endPulseSec);
+      ui.zoomInput.value = String(DEFAULT_SETTINGS.zoomPercent);
+      ui.textColorInput.value = DEFAULT_SETTINGS.textColor;
+      ui.readTextColorInput.value = DEFAULT_SETTINGS.readTextColor;
+      applyMuteState(DEFAULT_SETTINGS.videoMuted);
+      state.lastVideoFileName = null;
+      state.lastScriptFileName = null;
+      applyZoom();
+      validateTimedSettings();
+    }
+
+    function saveSettings(writeImmediately = false) {
+      if (!validateTimedSettings()) return null;
+      const settings = {
+        startVideoFromSec: getStartOffset(),
+        slidePauseSec: getSlidePauseSec(),
+        endPulseSec: getEndPulseSec(),
+        zoomPercent: getZoomPercent(),
+        textColor: getTextColor(),
+        readTextColor: getReadTextColor(),
+        videoMuted: ui.video.muted,
+        videoFileName: state.lastVideoFileName,
+        scriptFileName: state.lastScriptFileName
+      };
+      if (writeImmediately && state.settingsFileHandle) {
+        clearTimeout(state.settingsWriteTimer);
+        writeConnectedSettings(settings);
+      } else {
+        scheduleSettingsFileWrite(settings);
+      }
+      return settings;
+    }
+
+    function scheduleSettingsFileWrite(settings) {
+      if (!state.settingsFileHandle) return;
+      clearTimeout(state.settingsWriteTimer);
+      state.settingsWriteTimer = setTimeout(() => writeConnectedSettings(settings), 180);
+    }
+
+    function writeConnectedSettings(settings) {
+      if (!state.settingsFileHandle) return Promise.resolve(false);
+      state.settingsWriteChain = state.settingsWriteChain
+        .catch(() => undefined)
+        .then(async () => {
+          const writable = await state.settingsFileHandle.createWritable();
+          await writable.write(JSON.stringify(settings, null, 2) + "\n");
+          await writable.close();
+          return true;
+        })
+        .catch(() => {
+          state.settingsReconnectHandle = state.settingsFileHandle;
+          state.settingsFileHandle = null;
+          setSettingsConnectionState(false, true);
+          setStatus("Could not update settings.json. Import it again to restore automatic saving.", "error");
+          return false;
+        });
+      return state.settingsWriteChain;
+    }
+
+    async function importAndConnectSettingsFile() {
+      const previousHandle = state.settingsFileHandle;
+      const previousReconnectHandle = state.settingsReconnectHandle;
+      let candidateHandle = null;
+      try {
+        if (!("showOpenFilePicker" in window)) {
+          ui.settingsInput.click();
+          return;
+        }
+        [candidateHandle] = await window.showOpenFilePicker({
+          multiple: false,
+          types: [{ description: "JSON settings", accept: { "application/json": [".json"] } }]
+        });
+        if (!await hasFilePermission(candidateHandle, true, "readwrite")) {
+          throw new Error("Write permission was not granted");
+        }
+
+        const selectedFile = await candidateHandle.getFile();
+        if (!selectedFile.size) throw new Error("Settings file is empty");
+        const parsedSettings = JSON.parse(await selectedFile.text());
+        state.settingsFileHandle = candidateHandle;
+        state.settingsReconnectHandle = null;
+        const settings = applySettingsObject(parsedSettings);
+        clearTimeout(state.settingsWriteTimer);
+        if (!await writeConnectedSettings(settings)) throw new Error("Settings file is not writable");
+        await storeFileHandle("settings", candidateHandle);
+        if (state.videoReady) seekPresentation(state.scriptTime);
+        setSettingsConnectionState(true);
+        setStatus("Settings imported and connected — changes will update this file.", isReady() ? "ready" : "idle");
+      } catch (error) {
+        state.settingsFileHandle = previousHandle;
+        state.settingsReconnectHandle = previousReconnectHandle;
+        setSettingsConnectionState(Boolean(previousHandle), !previousHandle && Boolean(previousReconnectHandle));
+        if (error?.name !== "AbortError") setStatus("Could not import settings.json. Check its format and write permission.", "error");
+      }
+    }
+
+    async function reconnectSettingsFile() {
+      const handle = state.settingsReconnectHandle || await getStoredFileHandle("settings");
+      if (!handle) {
+        setSettingsConnectionState(false, false);
+        setStatus("No previous settings file is available. Use Import settings.", "error");
+        return;
+      }
+
+      try {
+        if (!await hasFilePermission(handle, true, "readwrite")) {
+          throw new Error("Write permission was not granted");
+        }
+
+        const selectedFile = await handle.getFile();
+        if (!selectedFile.size) throw new Error("Settings file is empty");
+        const parsedSettings = JSON.parse(await selectedFile.text());
+        state.settingsFileHandle = handle;
+        state.settingsReconnectHandle = null;
+        const settings = applySettingsObject(parsedSettings);
+        clearTimeout(state.settingsWriteTimer);
+        if (!await writeConnectedSettings(settings)) throw new Error("Settings file is not writable");
+        await storeFileHandle("settings", handle);
+        if (state.videoReady) seekPresentation(state.scriptTime);
+        setSettingsConnectionState(true);
+        setStatus("Settings reconnected — automatic saving is active.", isReady() ? "ready" : "idle");
+      } catch (error) {
+        state.settingsFileHandle = null;
+        state.settingsReconnectHandle = handle;
+        setSettingsConnectionState(false, true);
+        if (error?.name !== "AbortError") setStatus("Could not reconnect settings.json. Grant write permission and try again.", "error");
+      }
+    }
+
+    function exportSettings() {
+      const settings = saveSettings();
+      if (!settings) {
+        setStatus("Fix the highlighted time values before exporting settings.", "error");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(settings, null, 2) + "\n"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "settings.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+
+    function applySettingsObject(settings) {
+      const value = Number(settings.startVideoFromSec);
+      const pause = settings.slidePauseSec === undefined ? getSlidePauseSec() : Number(settings.slidePauseSec);
+      const endPulse = settings.endPulseSec === undefined ? getEndPulseSec() : Number(settings.endPulseSec);
+      const zoom = settings.zoomPercent === undefined ? getZoomPercent() : Number(settings.zoomPercent);
+      const color = settings.textColor === undefined ? getTextColor() : String(settings.textColor);
+      const readColor = settings.readTextColor === undefined ? getReadTextColor() : String(settings.readTextColor);
+      const videoMuted = settings.videoMuted === undefined ? ui.video.muted : settings.videoMuted;
+      const videoFileName = settings.videoFileName == null ? state.lastVideoFileName : String(settings.videoFileName);
+      const scriptFileName = settings.scriptFileName == null ? state.lastScriptFileName : String(settings.scriptFileName);
+      if (!Number.isFinite(value) || value < 0) throw new Error("Invalid startVideoFromSec");
+      if (!Number.isFinite(pause) || pause < 0) throw new Error("Invalid slidePauseSec");
+      if (!Number.isFinite(endPulse)) throw new Error("Invalid endPulseSec");
+      if (!Number.isFinite(zoom) || zoom < 25 || zoom > 100) throw new Error("Invalid zoomPercent");
+      if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error("Invalid textColor");
+      if (!/^#[0-9a-f]{6}$/i.test(readColor)) throw new Error("Invalid readTextColor");
+      if (typeof videoMuted !== "boolean") throw new Error("Invalid videoMuted");
+      if (videoFileName != null && !videoFileName.trim()) throw new Error("Invalid videoFileName");
+      if (scriptFileName != null && !scriptFileName.trim()) throw new Error("Invalid scriptFileName");
+      ui.startOffset.value = String(value);
+      ui.slidePause.value = String(pause);
+      ui.endPulse.value = String(endPulse);
+      ui.zoomInput.value = String(zoom);
+      ui.textColorInput.value = color;
+      ui.readTextColorInput.value = readColor;
+      applyMuteState(videoMuted);
+      state.lastVideoFileName = videoFileName;
+      state.lastScriptFileName = scriptFileName;
+      applyZoom();
+      validateTimedSettings();
+      updatePresentation(state.scriptTime);
+      return saveSettings();
+    }
+
+    async function importSettings(file) {
+      try {
+        applySettingsObject(JSON.parse(await file.text()));
+        if (state.videoReady) seekPresentation(state.scriptTime);
+        const message = /firefox/i.test(navigator.userAgent)
+          ? "Settings loaded. Automatic saving is not supported in Firefox; use Export settings to save changes manually."
+          : "Settings loaded for this session. Automatic saving is unavailable in this browser.";
+        setStatus(message, isReady() ? "ready" : "idle");
+      } catch {
+        setStatus("Could not import settings. Check the numeric and color values.", "error");
+      }
+    }
+
+    // Selected files stay local. Supported browsers retain reusable handles in IndexedDB.
+    async function loadVideoFile(file, handle = null) {
+      pausePresentation();
+      state.videoReady = false;
+      if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+      state.objectUrl = URL.createObjectURL(file);
+      state.videoFileHandle = handle;
+      state.lastVideoFileName = file.name;
+      ui.video.src = state.objectUrl;
+      ui.video.classList.add("has-source");
+      ui.videoFileName.textContent = file.name;
+      ui.chooseVideo.classList.add("loaded");
+      if (handle) await storeFileHandle("video", handle);
+      else await removeStoredFileHandle("video");
+      saveSettings(true);
+      setStatus("Loading video metadata…");
+    }
+
+    async function loadScriptFile(file, handle = null) {
+      try {
+        const result = parseScript(await file.text());
+        if (!result.segments.length) throw new Error("No segments");
+        state.segments = result.segments;
+        state.totalDuration = result.totalDuration;
+        state.scriptReady = true;
+        state.scriptTime = 0;
+        state.renderedPromptIndex = -1;
+        state.scriptFileHandle = handle;
+        state.lastScriptFileName = file.name;
+        ui.scriptFileName.textContent = file.name;
+        ui.chooseScript.classList.add("loaded");
+        if (handle) await storeFileHandle("script", handle);
+        else await removeStoredFileHandle("script");
+        buildSegmentButtons();
+        seekPresentation(0);
+        saveSettings(true);
+        updateReadiness();
+      } catch {
+        state.segments = [];
+        state.totalDuration = 0;
+        state.scriptReady = false;
+        state.renderedPromptIndex = -1;
+        buildSegmentButtons();
+        updatePresentation(0);
+        updateReadiness();
+        setStatus("No valid segments found. Each one must begin with [seconds].", "error");
+      }
+    }
+
+    async function chooseVideoFile() {
+      if (!("showOpenFilePicker" in window)) {
+        ui.videoInput.click();
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          multiple: false,
+          types: [{ description: "Video files", accept: { "video/*": [".mp4", ".webm", ".mov", ".m4v", ".ogv"] } }]
+        });
+        await loadVideoFile(await handle.getFile(), handle);
+      } catch (error) {
+        if (error?.name !== "AbortError") setStatus("The selected video could not be opened.", "error");
+      }
+    }
+
+    async function chooseScriptFile() {
+      if (!("showOpenFilePicker" in window)) {
+        ui.scriptInput.click();
+        return;
+      }
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          multiple: false,
+          types: [{ description: "Prompter script", accept: { "text/plain": [".txt"] } }]
+        });
+        await loadScriptFile(await handle.getFile(), handle);
+      } catch (error) {
+        if (error?.name !== "AbortError") setStatus("The selected script could not be opened.", "error");
+      }
+    }
+
+    async function restoreConnectedSettingsFile() {
+      const handle = await getStoredFileHandle("settings");
+      if (!handle) return;
+
+      const canRead = await hasFilePermission(handle, false, "read");
+      const canWrite = await hasFilePermission(handle, false, "readwrite");
+      state.settingsFileHandle = null;
+      state.settingsReconnectHandle = canRead && canWrite ? null : handle;
+
+      if (canRead) {
+        try {
+          const file = await handle.getFile();
+          if (!file.size) throw new Error("Settings file is empty");
+          applySettingsObject(JSON.parse(await file.text()));
+
+          state.settingsFileHandle = canWrite ? handle : null;
+          setSettingsConnectionState(canWrite, !canWrite);
+          if (!canWrite) {
+            setStatus("Settings loaded. Reconnect settings.json to restore automatic saving.");
+          }
+        } catch {
+          state.settingsFileHandle = null;
+          state.settingsReconnectHandle = handle;
+          setSettingsConnectionState(false, true);
+          setStatus("Stored settings.json could not be read. Import it again.", "error");
+        }
+      } else {
+        setSettingsConnectionState(false, true);
+        setStatus("Reconnect settings.json to load it and restore automatic saving.");
+      }
+    }
+
+    async function restoreRecentFiles(requestPermission = false) {
+      const [videoHandle, scriptHandle] = await Promise.all([
+        getStoredFileHandle("video"),
+        getStoredFileHandle("script")
+      ]);
+      if (!videoHandle && !scriptHandle) return;
+
+      let permissionNeeded = false;
+      let restoreFailed = false;
+      try {
+        const [videoAllowed, scriptAllowed] = await Promise.all([
+          videoHandle ? hasFilePermission(videoHandle, requestPermission) : false,
+          scriptHandle ? hasFilePermission(scriptHandle, requestPermission) : false
+        ]);
+        if (videoHandle) {
+          if (videoAllowed) {
+            await loadVideoFile(await videoHandle.getFile(), videoHandle);
+          } else {
+            permissionNeeded = true;
+          }
+        }
+        if (scriptHandle) {
+          if (scriptAllowed) {
+            await loadScriptFile(await scriptHandle.getFile(), scriptHandle);
+          } else {
+            permissionNeeded = true;
+          }
+        }
+      } catch {
+        restoreFailed = true;
+      }
+
+      ui.restoreFiles.hidden = !permissionNeeded;
+      if (permissionNeeded) {
+        setStatus("Recent files found. Restore access to make the prompter ready.");
+      } else if (restoreFailed) {
+        setStatus("Recent files could not be restored. Please choose them again.", "error");
+      }
+    }
+
+    async function initializeFilePersistence() {
+      await restoreConnectedSettingsFile();
+      await restoreRecentFiles(false);
+    }
+
+    ui.chooseVideo.addEventListener("click", chooseVideoFile);
+    ui.chooseScript.addEventListener("click", chooseScriptFile);
+    ui.restoreFiles.addEventListener("click", async () => {
+      ui.restoreFiles.disabled = true;
+      await restoreRecentFiles(true);
+      ui.restoreFiles.disabled = false;
+    });
+
+    ui.videoInput.addEventListener("change", async () => {
+      const file = ui.videoInput.files?.[0];
+      if (file) await loadVideoFile(file);
+      ui.videoInput.value = "";
+    });
+
+    ui.scriptInput.addEventListener("change", async () => {
+      const file = ui.scriptInput.files?.[0];
+      if (file) await loadScriptFile(file);
+      ui.scriptInput.value = "";
+    });
+
+    ui.video.addEventListener("loadedmetadata", () => {
+      state.videoReady = true;
+      seekPresentation(state.scriptTime);
+      updateReadiness();
+    });
+
+    ui.video.addEventListener("play", () => setPlaybackUi(true));
+    ui.video.addEventListener("pause", () => setPlaybackUi(false));
+
+    ui.video.addEventListener("error", () => {
+      state.videoReady = false;
+      updateReadiness();
+      setStatus("This video could not be opened by your browser.", "error");
+    });
+
+    ui.video.addEventListener("ended", () => {
+      stopAnimationLoop();
+      const scriptTime = clamp(ui.video.currentTime - getStartOffset(), 0, state.totalDuration);
+      updatePresentation(scriptTime);
+      if (scriptTime < state.totalDuration) setStatus("The video ended before the script timeline.", "error");
+    });
+
+    ui.playPauseButton.addEventListener("click", () => {
+      ui.video.paused ? playPresentation() : pausePresentation();
+    });
+    ui.restartButton.addEventListener("click", restartPresentation);
+    ui.muteButton.addEventListener("click", () => {
+      applyMuteState(!ui.video.muted);
+      saveSettings(true);
+    });
+
+    ui.segmentSlider.addEventListener("input", () => {
+      if (state.activeIndex < 0) return;
+      const segment = state.segments[state.activeIndex];
+      const progress = Number(ui.segmentSlider.value);
+      seekPresentation(segment.start + progress * segment.duration);
+    });
+
+    ui.startOffset.addEventListener("input", () => handleDecimalSettingInput(ui.startOffset));
+    ui.startOffset.addEventListener("change", () => normalizeDecimalSetting(
+      ui.startOffset,
+      DEFAULT_SETTINGS.startVideoFromSec,
+      () => { if (state.videoReady) seekPresentation(state.scriptTime); }
+    ));
+
+    ui.slidePause.addEventListener("input", () => handleDecimalSettingInput(
+      ui.slidePause,
+      () => updatePresentation(state.scriptTime)
+    ));
+    ui.slidePause.addEventListener("change", () => normalizeDecimalSetting(
+      ui.slidePause,
+      DEFAULT_SETTINGS.slidePauseSec,
+      () => updatePresentation(state.scriptTime)
+    ));
+
+    ui.endPulse.addEventListener("input", () => handleDecimalSettingInput(
+      ui.endPulse,
+      () => {
+        state.warningPulseIndex = -1;
+        updatePresentation(state.scriptTime);
+      },
+      true
+    ));
+    ui.endPulse.addEventListener("change", () => normalizeDecimalSetting(
+      ui.endPulse,
+      DEFAULT_SETTINGS.endPulseSec,
+      () => {
+        state.warningPulseIndex = -1;
+        updatePresentation(state.scriptTime);
+      },
+      true
+    ));
+
+    ui.zoomInput.addEventListener("input", () => {
+      applyZoom();
+      saveSettings();
+    });
+    ui.zoomInput.addEventListener("change", () => {
+      ui.zoomInput.value = String(getZoomPercent());
+      applyZoom();
+      saveSettings(true);
+    });
+
+    ui.textColorInput.addEventListener("input", () => {
+      updatePresentation(state.scriptTime);
+      saveSettings();
+    });
+    ui.textColorInput.addEventListener("change", () => saveSettings(true));
+
+    ui.readTextColorInput.addEventListener("input", () => {
+      updatePresentation(state.scriptTime);
+      saveSettings();
+    });
+    ui.readTextColorInput.addEventListener("change", () => saveSettings(true));
+
+    document.querySelector("#openInfo").addEventListener("click", () => ui.infoDialog.showModal());
+    document.querySelector("#closeInfo").addEventListener("click", () => ui.infoDialog.close());
+    ui.infoDialog.addEventListener("click", event => {
+      if (event.target === ui.infoDialog) ui.infoDialog.close();
+    });
+
+    document.querySelector("#exportSettings").addEventListener("click", exportSettings);
+    ui.importSettings.addEventListener("click", importAndConnectSettingsFile);
+    ui.reconnectSettings.addEventListener("click", reconnectSettingsFile);
+    ui.settingsInput.addEventListener("change", () => {
+      const file = ui.settingsInput.files?.[0];
+      if (file) importSettings(file);
+      ui.settingsInput.value = "";
+    });
+
+    // Space toggles playback anywhere on the focused page except editable fields or a dialog.
+    document.addEventListener("keydown", event => {
+      const target = event.target instanceof Element ? event.target : null;
+      const isEditing = target?.closest("input, textarea, select, [contenteditable='true']");
+      if (event.code !== "Space" || event.repeat || isEditing || ui.infoDialog.open) return;
+      event.preventDefault();
+      ui.video.paused ? playPresentation() : pausePresentation();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      stopAnimationLoop();
+      if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+    });
+
+    loadDefaultSettings();
+    updatePresentation(0);
+    updateReadiness();
+    initializeFilePersistence();
+  </script>
+</body>
+</html>

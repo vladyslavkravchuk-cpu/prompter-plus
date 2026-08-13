@@ -14,7 +14,7 @@ Prompter+ runs entirely in the browser from a single `index.html` file. It does 
 2. Click **Choose video** and select a local video file.
 3. Click **Choose script** and select a UTF-8 `.txt` script.
 4. If necessary, set **Start video from** to the point in the video where the first script segment should begin.
-5. Open **Settings** to configure Pause time, Pauses, Pause on slide change, Zoom, Main text color, Read text color, and End warning. Pause time defaults to `0.3` seconds.
+5. Open **Settings** to configure Pause time, Pauses, Pause on slide change, Zoom, Main text color, Read text color, and End warning. Pause time defaults to `0.5` seconds.
 6. In **Pauses**, enter comma-separated punctuation. The default is `.,!,?,...`; use three commas (`,,,`) to include comma itself. Each matching entry reserves one Pause time interval. **Pause on slide change** reserves one interval at the end and absorbs any configured terminal punctuation there.
 7. **End warning** defaults to `2`, producing two red border pulses before each segment ends. Zero or a negative value disables it.
 8. When both files are loaded and the status says **Ready**, click **Play**.
@@ -54,7 +54,7 @@ Each segment must be on a separate line and begin with its duration in seconds i
 
 Each matching punctuation entry adds one Pause time interval immediately after its word. Entries are matched longest-first, so `...` counts as one pause when both `.` and `...` are configured. When **Pause on slide change** is checked, one end interval is reserved after the final word and configured terminal punctuation is excluded from the punctuation count. Trailing spaces are trimmed before this check. All pauses remain inside the segment's declared duration.
 
-For example, `Sample text. Another sentence?` has two punctuation pauses. With slide-change pause enabled, the final question-mark pause also covers the slide change. At Pause time `0.3`, the segment therefore reserves `2 × 0.3 = 0.6` seconds. An 8-second segment has `7.4` seconds of reading time, distributed evenly across its words.
+For example, `Sample text. Another sentence?` has two punctuation pauses. With slide-change pause enabled, the final question-mark pause also covers the slide change. At Pause time `0.5`, the segment therefore reserves `2 × 0.5 = 1` second. An 8-second segment has `7` seconds of reading time, distributed evenly across its words.
 
 Near the end of each word's reading slot, its Main-to-Read color change completes in about 0.1 seconds. Color progress stops during each pause and resumes with the next word afterward.
 
@@ -73,7 +73,7 @@ The connected `settings.json` is the only persistent settings store; Prompter+ d
 ```json
 {
   "startVideoFromSec": 0,
-  "slidePauseSec": 0.3,
+  "slidePauseSec": 0.5,
   "pauseCharacters": ".,!,?,...",
   "pauseOnSlideChange": true,
   "endPulseSec": 2,

@@ -654,7 +654,7 @@
         <label class="settings-field" for="slidePause">
           <span>Pause time</span>
           <span class="settings-control">
-            <input id="slidePause" type="number" min="0" step="0.1" inputmode="decimal" value="0.3" aria-label="Pause time in seconds">
+            <input id="slidePause" type="number" min="0" step="0.1" inputmode="decimal" value="0.5" aria-label="Pause time in seconds">
             <span class="unit" aria-hidden="true">sec</span>
           </span>
         </label>
@@ -728,7 +728,7 @@
       <div class="guide">
         <ol>
           <li><strong>Files:</strong> choose a video and UTF-8 TXT script. Use one <code>[seconds] Text</code> segment per line. Decimal durations accept either a dot or comma, such as <code>[3.5]</code> or <code>[3,5]</code>. Blank lines, comments beginning with <code>#</code>, and invalid lines are ignored.</li>
-          <li><strong>Timing:</strong> Start video accepts non-negative decimals. Pause time defaults to 0.3 sec; Pauses defaults to <code>.,!,?,...</code>, and Pause on slide change is enabled. Final punctuation is absorbed by the slide-end pause, even with trailing spaces. Color progress stops during pauses. Zero or negative End warning disables it.</li>
+          <li><strong>Timing:</strong> Start video accepts non-negative decimals. Pause time defaults to 0.5 sec; Pauses defaults to <code>.,!,?,...</code>, and Pause on slide change is enabled. Final punctuation is absorbed by the slide-end pause, even with trailing spaces. Color progress stops during pauses. Zero or negative End warning disables it.</li>
           <li><strong>Words:</strong> the segment time minus all pauses is distributed evenly across its words. Each word changes from Main to Read color in about 0.1 seconds.</li>
           <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Restart preserves the current play/pause state. Segment boxes and the slider seek everything together. Validate timings reports segments whose pauses consume their full time budget.</li>
           <li><strong>Audio:</strong> muted by default; use Mute/Unmute to change and save the state.</li>
@@ -780,7 +780,7 @@
 
     const DEFAULT_SETTINGS = {
       startVideoFromSec: 0,
-      slidePauseSec: 0.3,
+      slidePauseSec: 0.5,
       pauseCharacters: ".,!,?,...",
       pauseOnSlideChange: true,
       endPulseSec: 2,

@@ -203,16 +203,6 @@
     .ready-line.ready .ready-dot { background: var(--accent); box-shadow: 0 0 10px rgba(185, 247, 207, 0.5); }
     .ready-line.error { color: var(--danger); }
     .ready-line.error .ready-dot { background: var(--danger); }
-    .restore-files {
-      min-height: 28px;
-      margin-left: auto;
-      padding: 0 10px;
-      border-radius: 7px;
-      color: var(--accent);
-      font-size: 11px;
-      font-weight: 750;
-    }
-
     .stage {
       overflow: hidden;
       border: 1px solid var(--line);
@@ -479,6 +469,19 @@
     }
     .settings-check-copy { display: grid; gap: 2px; font-size: 12px; font-weight: 700; }
     .settings-check-copy small { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .settings-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+    .settings-dialog-actions button {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
     .validation-result { color: #bec5c1; font-size: 13px; line-height: 1.55; }
     .validation-result p { margin: 0 0 12px; }
     .validation-result p:last-child { margin-bottom: 0; }
@@ -604,7 +607,6 @@
     <div class="ready-line" id="readyLine" role="status" aria-live="polite">
       <span class="ready-dot" aria-hidden="true"></span>
       <span id="readyText">Choose a video and a script to begin.</span>
-      <button class="restore-files" id="restoreFiles" type="button" hidden>Restore recent files</button>
     </div>
 
     <section class="stage" id="stage" aria-label="Video and current prompt">
@@ -660,15 +662,15 @@
         </label>
 
         <label class="settings-field" for="endPulse">
-          <span>End warning</span>
+          <span>Slide end warning</span>
           <span class="settings-control">
-            <input id="endPulse" type="number" step="0.1" inputmode="decimal" value="2" aria-label="End warning in seconds">
+            <input id="endPulse" type="number" step="0.1" inputmode="decimal" value="2" aria-label="Slide end warning in seconds">
             <span class="unit" aria-hidden="true">sec</span>
           </span>
         </label>
 
         <label class="settings-field wide" for="pauseCharactersInput">
-          <span>Pauses</span>
+          <span>Pause characters</span>
           <span class="settings-control">
             <input id="pauseCharactersInput" type="text" value=".,!,?,..." spellcheck="false" aria-label="Comma-separated pause characters" title="Separate entries with commas. Use three commas (,,,) to include comma itself.">
           </span>
@@ -705,7 +707,10 @@
         </label>
       </div>
 
-      <p class="note">Each matching Pauses entry adds one Pause time interval. Entries are matched longest-first, so <code>...</code> counts once when both <code>.</code> and <code>...</code> are listed. With slide-change pause enabled, final punctuation is absorbed by the single slide-end pause. Trailing spaces are ignored. Use <code>,,,</code> to include comma itself.</p>
+      <p class="note">Each matching entry in Pause characters adds one Pause time interval. Entries are matched longest-first, so <code>...</code> counts once when both <code>.</code> and <code>...</code> are listed. With slide-change pause enabled, final punctuation is absorbed by the single slide-end pause. Trailing spaces are ignored. Use <code>,,,</code> to include comma itself.</p>
+      <div class="settings-dialog-actions">
+        <button id="resetSettingsDefaults" type="button">Reset to defaults</button>
+      </div>
     </div>
   </dialog>
 
@@ -728,12 +733,12 @@
       <div class="guide">
         <ol>
           <li><strong>Files:</strong> choose a video and UTF-8 TXT script. Use one <code>[seconds] Text</code> segment per line. Decimal durations accept either a dot or comma, such as <code>[3.5]</code> or <code>[3,5]</code>. Blank lines, comments beginning with <code>#</code>, and invalid lines are ignored.</li>
-          <li><strong>Timing:</strong> Start video accepts non-negative decimals. Pause time defaults to 0.5 sec; Pauses defaults to <code>.,!,?,...</code>, and Pause on slide change is enabled. Final punctuation is absorbed by the slide-end pause, even with trailing spaces. Color progress stops during pauses. Zero or negative End warning disables it.</li>
+          <li><strong>Timing:</strong> Start video accepts non-negative decimals. Pause time defaults to 0.5 sec; Pause characters defaults to <code>.,!,?,...</code>, and Pause on slide change is enabled. Final punctuation is absorbed by the slide-end pause, even with trailing spaces. Color progress stops during pauses. Zero or negative Slide end warning disables it.</li>
           <li><strong>Words:</strong> the segment time minus all pauses is distributed evenly across its words. Each word changes from Main to Read color in about 0.1 seconds.</li>
           <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Restart preserves the current play/pause state. Segment boxes and the slider seek everything together. Validate timings reports segments whose pauses consume their full time budget.</li>
-          <li><strong>Audio:</strong> muted by default; use Mute/Unmute to change and save the state.</li>
-          <li><strong>View:</strong> Settings contains Zoom (85% by default; 25–100%), Main and Read text colors, and End warning. Popups close only with their × button.</li>
-          <li><strong>Next start:</strong> linked JSON values and recent files restore automatically when permitted. Use Reconnect settings or Restore recent files if access expires.</li>
+          <li><strong>Audio:</strong> muted by default. Mute/Unmute is saved only in a linked JSON file; otherwise it resets after reload.</li>
+          <li><strong>View:</strong> Settings contains Zoom (85% by default; 25–100%), Main and Read text colors, and Slide end warning. Popups close only with their × button.</li>
+          <li><strong>Next start:</strong> only browser preferences load automatically; video and script remain visibly unlinked. Import a JSON manually to make it the session’s main settings source and reconnect remembered media with matching filenames. If media access is unavailable, choose those files again.</li>
         </ol>
 
         <p><strong>Example script.txt:</strong></p>
@@ -744,7 +749,7 @@
 
 [6] Text for the third segment, shown for six seconds.</code></pre>
 
-        <p class="note">Settings persist only in settings.json—no localStorage is used. Import chooses and connects a new file; Reconnect restores the previous file. A disabled ✓ confirms automatic saving. Linked values load again on page reload. Choose “Allow on every visit” when offered. Export downloads the current values. Local paths remain private.</p>
+        <p class="note">Without a linked file, localStorage contains only the fields from the Settings popup: pause options, slide warning, zoom, and text colors. It excludes Start video from, video, script, and mute state. Import connects an existing JSON; Export saves and connects a new one with the complete current state. While linked, every change updates that file. “✓ Unlink settings file” returns to browser preferences. JSON files are never loaded automatically after restarting the page. Local paths remain private.</p>
 
         <p><strong>Source:</strong> <a href="https://github.com/vladyslavkravchuk-cpu/prompter-plus" target="_blank" rel="noopener noreferrer">Prompter+ on GitHub</a></p>
         <p class="signature">Made with love ❤️</p>
@@ -793,6 +798,7 @@
     };
     const FILE_HANDLE_DB = "prompter-plus-local-files";
     const FILE_HANDLE_STORE = "handles";
+    const GLOBAL_SETTINGS_KEY = "prompter-plus-global-settings";
 
     const ui = {
       video: document.querySelector("#video"),
@@ -830,9 +836,62 @@
       infoDialog: document.querySelector("#infoDialog"),
       importSettings: document.querySelector("#importSettings"),
       reconnectSettings: document.querySelector("#reconnectSettings"),
-      settingsInput: document.querySelector("#settingsInput"),
-      restoreFiles: document.querySelector("#restoreFiles")
+      resetSettingsDefaults: document.querySelector("#resetSettingsDefaults"),
+      settingsInput: document.querySelector("#settingsInput")
     };
+
+    function isSettingsFileLinked() {
+      return Boolean(state.settingsFileHandle || state.settingsReconnectHandle);
+    }
+
+    // Browser storage owns exactly the controls inside the Settings popup.
+    // All other state belongs to the current session or a manually linked JSON.
+    function getBrowserSettings(settings) {
+      return {
+        slidePauseSec: settings.slidePauseSec,
+        pauseCharacters: settings.pauseCharacters,
+        pauseOnSlideChange: settings.pauseOnSlideChange,
+        endPulseSec: settings.endPulseSec,
+        zoomPercent: settings.zoomPercent,
+        textColor: settings.textColor,
+        readTextColor: settings.readTextColor
+      };
+    }
+
+    function readGlobalSettings() {
+      try {
+        const stored = localStorage.getItem(GLOBAL_SETTINGS_KEY);
+        return stored ? getBrowserSettings(JSON.parse(stored)) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeGlobalSettings(settings) {
+      try {
+        localStorage.setItem(GLOBAL_SETTINGS_KEY, JSON.stringify(getBrowserSettings(settings)));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function removeInvalidGlobalSettings() {
+      try { localStorage.removeItem(GLOBAL_SETTINGS_KEY); } catch { /* Storage may be unavailable. */ }
+    }
+
+    function applyGlobalSettingsOrDefaults(preserveMedia = false) {
+      const stored = readGlobalSettings();
+      const media = preserveMedia
+        ? { videoFileName: state.lastVideoFileName, scriptFileName: state.lastScriptFileName }
+        : {};
+      try {
+        return applySettingsObject({ ...DEFAULT_SETTINGS, ...(stored || {}), ...media });
+      } catch {
+        removeInvalidGlobalSettings();
+        return applySettingsObject({ ...DEFAULT_SETTINGS, ...media });
+      }
+    }
 
     function clamp(value, min, max) {
       return Math.min(Math.max(value, min), max);
@@ -1048,7 +1107,7 @@
           transaction.onabort = () => reject(transaction.error);
         });
         database.close();
-      } catch { /* Some browsers cannot store file handles. */ }
+      } catch { /* Some browsers cannot retain file handles. */ }
     }
 
     async function getStoredFileHandle(key) {
@@ -1144,12 +1203,12 @@
 
     function setSettingsConnectionState(connected, needsPermission = false) {
       ui.reconnectSettings.hidden = !connected && !needsPermission;
-      ui.reconnectSettings.disabled = connected;
+      ui.reconnectSettings.disabled = false;
       ui.reconnectSettings.classList.toggle("connected", connected);
-      ui.reconnectSettings.textContent = connected ? "✓" : "Reconnect settings";
-      ui.reconnectSettings.setAttribute("aria-label", connected ? "Settings connected" : "Reconnect settings");
+      ui.reconnectSettings.textContent = connected ? "✓ Unlink settings file" : "Reconnect settings";
+      ui.reconnectSettings.setAttribute("aria-label", connected ? "Unlink settings file" : "Reconnect settings");
       ui.reconnectSettings.title = connected
-        ? "Automatic settings saving is active."
+        ? "Automatic file saving is active. Click to return to browser settings."
         : "Restore access to the previously connected settings.json file.";
     }
 
@@ -1161,7 +1220,6 @@
       ui.segmentSlider.disabled = !state.scriptReady;
 
       if (ready) {
-        ui.restoreFiles.hidden = true;
         setStatus(`Ready — ${state.segments.length} segments, ${formatSeconds(state.totalDuration)} total.`, "ready");
       } else if (state.scriptReady) {
         setStatus("Script loaded. Choose a video to begin.");
@@ -1289,7 +1347,7 @@
         fragment.append(list);
 
         const advice = document.createElement("p");
-        advice.textContent = "Decrease Pause time, remove pause marks from the affected segment or Pauses setting, turn off Pause on slide change, or increase that segment's [seconds] value in script.txt.";
+        advice.textContent = "Decrease Pause time, remove pause marks from the affected segment or Pause characters setting, turn off Pause on slide change, or increase that segment's [seconds] value in script.txt.";
         fragment.append(advice);
       }
 
@@ -1471,9 +1529,9 @@
       validateTimedSettings();
     }
 
-    function saveSettings(writeImmediately = false) {
+    function collectSettings() {
       if (!validateTimedSettings()) return null;
-      const settings = {
+      return {
         startVideoFromSec: getStartOffset(),
         slidePauseSec: getSlidePauseSec(),
         pauseCharacters: getPauseCharacters(),
@@ -1486,11 +1544,20 @@
         videoFileName: state.lastVideoFileName,
         scriptFileName: state.lastScriptFileName
       };
-      if (writeImmediately && state.settingsFileHandle) {
-        clearTimeout(state.settingsWriteTimer);
-        writeConnectedSettings(settings);
+    }
+
+    function saveSettings(writeImmediately = false) {
+      const settings = collectSettings();
+      if (!settings) return null;
+      if (isSettingsFileLinked()) {
+        if (writeImmediately && state.settingsFileHandle) {
+          clearTimeout(state.settingsWriteTimer);
+          writeConnectedSettings(settings);
+        } else {
+          scheduleSettingsFileWrite(settings);
+        }
       } else {
-        scheduleSettingsFileWrite(settings);
+        writeGlobalSettings(settings);
       }
       return settings;
     }
@@ -1546,10 +1613,17 @@
         const settings = applySettingsObject(parsedSettings);
         clearTimeout(state.settingsWriteTimer);
         if (!await writeConnectedSettings(settings)) throw new Error("Settings file is not writable");
-        await storeFileHandle("settings", candidateHandle);
+        const mediaResult = await restoreMediaFromSettings(parsedSettings, true);
         if (state.videoReady) seekPresentation(state.scriptTime);
         setSettingsConnectionState(true);
-        setStatus("Settings imported and connected — changes will update this file.", isReady() ? "ready" : "idle");
+        setStatus(
+          mediaResult.missing.length
+            ? `Settings connected. Choose ${mediaResult.missing.join(" and ")} to finish loading the presentation.`
+            : mediaResult.requested
+              ? "Settings and referenced media imported and connected — changes will update this file."
+              : "Settings imported and connected — changes will update this file.",
+          isReady() ? "ready" : "idle"
+        );
       } catch (error) {
         state.settingsFileHandle = previousHandle;
         state.settingsReconnectHandle = previousReconnectHandle;
@@ -1559,10 +1633,10 @@
     }
 
     async function reconnectSettingsFile() {
-      const handle = state.settingsReconnectHandle || await getStoredFileHandle("settings");
+      const handle = state.settingsReconnectHandle;
       if (!handle) {
         setSettingsConnectionState(false, false);
-        setStatus("No previous settings file is available. Use Import settings.", "error");
+        setStatus("No settings file is available in this session. Use Import settings.", "error");
         return;
       }
 
@@ -1579,13 +1653,9 @@
         const settings = applySettingsObject(parsedSettings);
         clearTimeout(state.settingsWriteTimer);
         if (!await writeConnectedSettings(settings)) throw new Error("Settings file is not writable");
-        await storeFileHandle("settings", handle);
         if (state.videoReady) seekPresentation(state.scriptTime);
         setSettingsConnectionState(true);
         setStatus("Settings reconnected — automatic saving is active.", isReady() ? "ready" : "idle");
-        // Chrome may grant access to every remembered file in the same prompt.
-        // Recheck video and script handles now so a page reload is unnecessary.
-        await restoreRecentFiles(false);
       } catch (error) {
         state.settingsFileHandle = null;
         state.settingsReconnectHandle = handle;
@@ -1594,12 +1664,7 @@
       }
     }
 
-    function exportSettings() {
-      const settings = saveSettings();
-      if (!settings) {
-        setStatus("Fix the highlighted time values before exporting settings.", "error");
-        return;
-      }
+    function downloadSettingsFallback(settings) {
       const blob = new Blob([JSON.stringify(settings, null, 2) + "\n"], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -1607,6 +1672,80 @@
       link.download = "settings.json";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+
+    async function exportSettings() {
+      const settings = collectSettings();
+      if (!settings) {
+        setStatus("Fix the highlighted time values before exporting settings.", "error");
+        return;
+      }
+
+      if (!("showSaveFilePicker" in window)) {
+        downloadSettingsFallback(settings);
+        setStatus("Settings downloaded. This browser cannot connect the saved file; import it to load the values again.");
+        return;
+      }
+
+      const previousHandle = state.settingsFileHandle;
+      const previousReconnectHandle = state.settingsReconnectHandle;
+      try {
+        const candidateHandle = await window.showSaveFilePicker({
+          suggestedName: "settings.json",
+          types: [{ description: "JSON settings", accept: { "application/json": [".json"] } }]
+        });
+        const writable = await candidateHandle.createWritable();
+        await writable.write(JSON.stringify(settings, null, 2) + "\n");
+        await writable.close();
+
+        // Finish any older write before switching autosave to the newly saved file.
+        clearTimeout(state.settingsWriteTimer);
+        await state.settingsWriteChain.catch(() => undefined);
+        state.settingsFileHandle = candidateHandle;
+        state.settingsReconnectHandle = null;
+        setSettingsConnectionState(true);
+        setStatus("Settings saved and connected — changes will update this file automatically.", isReady() ? "ready" : "idle");
+      } catch (error) {
+        state.settingsFileHandle = previousHandle;
+        state.settingsReconnectHandle = previousReconnectHandle;
+        setSettingsConnectionState(Boolean(previousHandle), !previousHandle && Boolean(previousReconnectHandle));
+        if (error?.name !== "AbortError") {
+          setStatus("Could not save settings.json. The previous settings connection was kept.", "error");
+        }
+      }
+    }
+
+    async function unlinkSettingsFile() {
+      clearTimeout(state.settingsWriteTimer);
+      await state.settingsWriteChain.catch(() => undefined);
+      state.settingsFileHandle = null;
+      state.settingsReconnectHandle = null;
+      await removeStoredFileHandle("settings");
+      setSettingsConnectionState(false, false);
+      applyGlobalSettingsOrDefaults(true);
+      resetPlaybackState();
+      setStatus("Settings file unlinked. Browser settings are active.", isReady() ? "ready" : "idle");
+    }
+
+    function resetSettingsToDefaults() {
+      const preservedStart = getStartOffset();
+      const resetSettings = {
+        ...DEFAULT_SETTINGS,
+        startVideoFromSec: preservedStart,
+        videoFileName: state.lastVideoFileName,
+        scriptFileName: state.lastScriptFileName
+      };
+      applySettingsObject(resetSettings);
+      resetPlaybackState();
+      saveSettings(true);
+
+      const needsReconnect = Boolean(state.settingsReconnectHandle && !state.settingsFileHandle);
+      setStatus(
+        needsReconnect
+          ? "Defaults applied for this session. Reconnect settings.json to save them to the file."
+          : "Settings reset to defaults. Start time, video, and script were preserved.",
+        isReady() ? "ready" : "idle"
+      );
     }
 
     function applySettingsObject(settings) {
@@ -1651,18 +1790,24 @@
 
     async function importSettings(file) {
       try {
-        applySettingsObject(JSON.parse(await file.text()));
+        const parsedSettings = JSON.parse(await file.text());
+        applySettingsObject(parsedSettings);
+        const mediaResult = await restoreMediaFromSettings(parsedSettings, false);
         if (state.videoReady) seekPresentation(state.scriptTime);
-        const message = /firefox/i.test(navigator.userAgent)
-          ? "Settings loaded. Automatic saving is not supported in Firefox; use Export settings to save changes manually."
-          : "Settings loaded for this session. Automatic saving is unavailable in this browser.";
+        let message = /firefox/i.test(navigator.userAgent)
+          ? "Settings loaded into browser storage. Firefox cannot auto-edit the JSON file; use Export settings to save a copy."
+          : "Settings loaded into browser storage. Automatic JSON saving is unavailable in this browser.";
+        if (mediaResult.missing.length) {
+          message += ` Choose ${mediaResult.missing.join(" and ")} to finish loading the presentation.`;
+        }
         setStatus(message, isReady() ? "ready" : "idle");
       } catch {
         setStatus("Could not import settings. Check the settings values.", "error");
       }
     }
 
-    // Selected files stay local. Supported browsers retain reusable handles in IndexedDB.
+    // Media stays visibly unlinked after reload. Reusable handles are retained
+    // only so a manually imported JSON can reconnect matching filenames.
     async function loadVideoFile(file, handle = null) {
       pausePresentation();
       state.videoReady = false;
@@ -1743,112 +1888,62 @@
       }
     }
 
-    async function restoreConnectedSettingsFile() {
-      const handle = await getStoredFileHandle("settings");
-      if (!handle) return null;
-
-      state.settingsFileHandle = null;
-      state.settingsReconnectHandle = handle;
-
-      try {
-        // Read access is sufficient to synchronize the UI. Write access is checked
-        // afterward so an expired write grant cannot block settings restoration.
-        const canRead = await hasFilePermission(handle, false, "read");
-        if (!canRead) {
-          setSettingsConnectionState(false, true);
-          setStatus("Reconnect settings.json to load it and restore automatic saving.");
-          return null;
+    async function restoreMediaFromSettings(settings, requestPermission = false) {
+      const missing = [];
+      let requested = 0;
+      let restored = 0;
+      const targets = [
+        {
+          key: "video",
+          label: settings.videoFileName ? `video ${settings.videoFileName}` : null,
+          expectedName: settings.videoFileName,
+          isLoaded: () => state.videoReady && state.lastVideoFileName === settings.videoFileName,
+          load: loadVideoFile
+        },
+        {
+          key: "script",
+          label: settings.scriptFileName ? `script ${settings.scriptFileName}` : null,
+          expectedName: settings.scriptFileName,
+          isLoaded: () => state.scriptReady && state.lastScriptFileName === settings.scriptFileName,
+          load: loadScriptFile
         }
+      ];
 
-        const file = await handle.getFile();
-        if (!file.size) throw new Error("Settings file is empty");
-        const parsedSettings = JSON.parse(await file.text());
-        applySettingsObject(parsedSettings);
-
-        let canWrite = false;
+      for (const target of targets) {
+        if (!target.expectedName) continue;
+        requested += 1;
+        if (target.isLoaded()) {
+          restored += 1;
+          continue;
+        }
         try {
-          canWrite = await hasFilePermission(handle, false, "readwrite");
-        } catch { /* The values can still load with read-only access. */ }
-
-        state.settingsFileHandle = canWrite ? handle : null;
-        state.settingsReconnectHandle = canWrite ? null : handle;
-        setSettingsConnectionState(canWrite, !canWrite);
-        if (!canWrite) {
-          setStatus("Settings loaded. Reconnect settings.json to restore automatic saving.");
-        }
-        return parsedSettings;
-      } catch {
-        state.settingsFileHandle = null;
-        state.settingsReconnectHandle = handle;
-        setSettingsConnectionState(false, true);
-        setStatus("Stored settings.json could not be read. Import it again.", "error");
-        return null;
-      }
-    }
-
-    async function restoreRecentFiles(requestPermission = false) {
-      const [videoHandle, scriptHandle] = await Promise.all([
-        getStoredFileHandle("video"),
-        getStoredFileHandle("script")
-      ]);
-      if (!videoHandle && !scriptHandle) return;
-
-      let permissionNeeded = false;
-      let restoreFailed = false;
-      try {
-        const [videoAllowed, scriptAllowed] = await Promise.all([
-          videoHandle ? hasFilePermission(videoHandle, requestPermission) : false,
-          scriptHandle ? hasFilePermission(scriptHandle, requestPermission) : false
-        ]);
-        if (videoHandle) {
-          if (videoAllowed) {
-            await loadVideoFile(await videoHandle.getFile(), videoHandle);
-          } else {
-            permissionNeeded = true;
+          const handle = await getStoredFileHandle(target.key);
+          if (!handle || !await hasFilePermission(handle, requestPermission, "read")) {
+            missing.push(target.label);
+            continue;
           }
-        }
-        if (scriptHandle) {
-          if (scriptAllowed) {
-            await loadScriptFile(await scriptHandle.getFile(), scriptHandle);
-          } else {
-            permissionNeeded = true;
+          const file = await handle.getFile();
+          if (file.name !== target.expectedName) {
+            missing.push(target.label);
+            continue;
           }
+          await target.load(file, handle);
+          restored += 1;
+        } catch {
+          missing.push(target.label);
         }
-      } catch {
-        restoreFailed = true;
       }
-
-      ui.restoreFiles.hidden = !permissionNeeded;
-      if (permissionNeeded) {
-        setStatus("Recent files found. Restore access to make the prompter ready.");
-      } else if (restoreFailed) {
-        setStatus("Recent files could not be restored. Please choose them again.", "error");
-      }
+      return { missing, requested, restored };
     }
 
     async function initializeFilePersistence() {
-      const restoredSettings = await restoreConnectedSettingsFile();
-      await restoreRecentFiles(false);
-
-      // File restoration updates filenames and readiness asynchronously. Apply the
-      // linked JSON once more afterward so its UI values always win on page reload.
-      if (restoredSettings) {
-        applySettingsObject({
-          ...restoredSettings,
-          videoFileName: state.lastVideoFileName ?? restoredSettings.videoFileName,
-          scriptFileName: state.lastScriptFileName ?? restoredSettings.scriptFileName
-        });
-        resetPlaybackState();
-      }
+      // The settings link is session-only. Media handles remain dormant until
+      // a manually imported JSON explicitly references their filenames.
+      await removeStoredFileHandle("settings");
     }
 
     ui.chooseVideo.addEventListener("click", chooseVideoFile);
     ui.chooseScript.addEventListener("click", chooseScriptFile);
-    ui.restoreFiles.addEventListener("click", async () => {
-      ui.restoreFiles.disabled = true;
-      await restoreRecentFiles(true);
-      ui.restoreFiles.disabled = false;
-    });
 
     ui.videoInput.addEventListener("change", async () => {
       const file = ui.videoInput.files?.[0];
@@ -1983,7 +2078,11 @@
 
     document.querySelector("#exportSettings").addEventListener("click", exportSettings);
     ui.importSettings.addEventListener("click", importAndConnectSettingsFile);
-    ui.reconnectSettings.addEventListener("click", reconnectSettingsFile);
+    ui.reconnectSettings.addEventListener("click", () => {
+      if (state.settingsFileHandle) unlinkSettingsFile();
+      else reconnectSettingsFile();
+    });
+    ui.resetSettingsDefaults.addEventListener("click", resetSettingsToDefaults);
     ui.settingsInput.addEventListener("change", () => {
       const file = ui.settingsInput.files?.[0];
       if (file) importSettings(file);
@@ -2005,6 +2104,7 @@
     });
 
     loadDefaultSettings();
+    applyGlobalSettingsOrDefaults();
     updatePresentation(0);
     updateReadiness();
     initializeFilePersistence();

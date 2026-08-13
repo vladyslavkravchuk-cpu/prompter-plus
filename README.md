@@ -14,12 +14,12 @@ Prompter+ runs entirely in the browser from a single `index.html` file. It does 
 2. Click **Choose video** and select a local video file.
 3. Click **Choose script** and select a UTF-8 `.txt` script.
 4. If necessary, set **Start video from** to the point in the video where the first script segment should begin.
-5. Open **Settings** to configure Pause time, Pauses, Pause on slide change, Zoom, Main text color, Read text color, and End warning. Pause time defaults to `0.5` seconds.
-6. In **Pauses**, enter comma-separated punctuation. The default is `.,!,?,...`; use three commas (`,,,`) to include comma itself. Each matching entry reserves one Pause time interval. **Pause on slide change** reserves one interval at the end and absorbs any configured terminal punctuation there.
-7. **End warning** defaults to `2`, producing two red border pulses before each segment ends. Zero or a negative value disables it.
+5. Open **Settings** to configure Pause time, Pause characters, Pause on slide change, Zoom, Main text color, Read text color, and Slide end warning. Pause time defaults to `0.5` seconds.
+6. In **Pause characters**, enter comma-separated punctuation. The default is `.,!,?,...`; use three commas (`,,,`) to include comma itself. Each matching entry reserves one Pause time interval. **Pause on slide change** reserves one interval at the end and absorbs any configured terminal punctuation there.
+7. **Slide end warning** defaults to `2`, producing two red border pulses before each segment ends. Zero or a negative value disables it.
 8. When both files are loaded and the status says **Ready**, click **Play**.
 
-In a compatible Chromium-based browser, Prompter+ remembers the selected video and script. On the next start, it restores both automatically when file permission is still available. If the browser asks for permission again, click **Restore recent files** in the status row. Browsers without reusable file-handle support require the two files to be selected again.
+Video and script remain visibly unlinked after reloading or reopening `index.html`. In compatible Chromium-based browsers, their private file handles are remembered but remain dormant. Manually importing a JSON that references the same filenames reconnects them after permission is granted. If the handles are unavailable, choose both files again.
 
 ### Script format
 
@@ -41,12 +41,12 @@ Each segment must be on a separate line and begin with its duration in seconds i
 
 - **Play/Pause** is one button. Its label changes with the current playback state.
 - **Restart** returns to the first segment and configured video start position. If playback was paused, it remains paused; if it was playing, it continues playing from the start.
-- **Mute/Unmute** controls video audio. Videos are muted by default, and the choice is saved.
+- **Mute/Unmute** controls video audio. Videos are muted by default. The choice is saved in a linked JSON file, but not in browser storage.
 - **Validate timings** checks every segment and reports any segment whose pauses leave no time for reading.
 - Click a numbered segment box, such as `3(8)`, to jump to the beginning of that segment. The first number is the segment number; the number in parentheses is its duration in seconds.
 - Completed segment boxes turn green.
 - Drag the segment slider to move through the current segment in seconds. Its right-hand label shows elapsed and total segment time, such as `0 / 8 sec`. The video, text, timing, and color progress move together.
-- Open **Settings** to configure pauses, scale the interface from 100% down to 25%, set End warning, or change the two text colors.
+- Open **Settings** to configure pauses, scale the interface from 100% down to 25%, set Slide end warning, or change the two text colors.
 - Use **Main text color** for unread words and **Read text color** for words already spoken.
 - Press the space bar to play or pause whenever the page is focused. Editable fields and open dialogs are excluded.
 
@@ -66,9 +66,9 @@ Use **Validate timings** after changing the script or pause settings. If total p
 
 **Start video from** defines which second of the video corresponds to the start of segment 1. For example, a value of `20` starts the prompter timeline at 20 seconds into the video.
 
-Changing Start video from, Pause time, Pauses, Pause on slide change, or End warning pauses playback and resets the video, prompt, progress, and segment slider to the beginning of segment 1.
+Changing Start video from, Pause time, Pause characters, Pause on slide change, or Slide end warning pauses playback and resets the video, prompt, progress, and segment slider to the beginning of segment 1.
 
-The connected `settings.json` is the only persistent settings store; Prompter+ does not use `localStorage`. Once connected, valid setting changes and the selected filenames update the file automatically. Start video and Pause time accept non-negative whole or fractional seconds. End warning also accepts negative values to disable the warning.
+Prompter+ has two settings modes. Without a linked file, `localStorage` contains only fields from the Settings popup: `slidePauseSec`, `pauseCharacters`, `pauseOnSlideChange`, `endPulseSec`, `zoomPercent`, `textColor`, and `readTextColor`. It never stores Start video from, video/script filenames, or mute state. Importing an existing `settings.json` or exporting a new one links that file and makes it authoritative for the current page session. The JSON contains the complete current state, and every subsequent valid change updates it automatically. Start video and Pause time accept non-negative whole or fractional seconds. Slide end warning also accepts negative values to disable the warning.
 
 ```json
 {
@@ -86,15 +86,18 @@ The connected `settings.json` is the only persistent settings store; Prompter+ d
 }
 ```
 
-For security, browsers do not expose full local file paths to HTML pages. Therefore, `settings.json` stores the filenames for reference, while reusable access handles are stored privately in the browser. The files remain in their original locations and are never uploaded or copied into the project.
+For security, browsers do not expose full local file paths to HTML pages. Therefore, `settings.json` stores filenames while reusable media handles are kept separately and privately by compatible browsers. On Import, Prompter+ reconnects only stored handles whose filenames exactly match the JSON. A JSON copied to a new browser or computer cannot attach media by filename alone. The files remain in their original locations and are never uploaded or copied into the project.
+
+On every startup, Prompter+ loads only browser preferences or defaults. Start video from returns to its default, no JSON is reopened, and video/script remain visibly unlinked. Import the desired JSON to make it the writable settings source for that session and reconnect matching remembered media. If Prompter+ reports missing media, choose those files again once so new reusable handles can be stored.
 
 A locally opened HTML file needs your permission before it can overwrite a settings file. Use the settings buttons in the top bar:
 
 - **Import settings** always lets you choose a new JSON file and connects it for automatic updates in a compatible Chromium-based browser.
-- **Reconnect settings** restores access to the previously connected file. Once connected, this button becomes a disabled green **✓**.
-- When the browser offers **Allow on every visit**, choose it to let Prompter+ reconnect automatically after restarting.
-- **Export settings** downloads the current values as `settings.json`. Use it to create the first file or keep a backup, then import that file to enable automatic updates.
-- In browsers without writable file access, Import applies values only for the current session; use Export after changes to save a new copy manually.
+- **Reconnect settings** restores access only if writing to the currently linked file was interrupted during the same session. Once connected, it becomes the active green **✓ Unlink settings file** button; clicking it disconnects the JSON and restores browser settings while keeping the selected video and script.
+- **Export settings** opens a Save As picker in compatible Chromium-based browsers. After the file is written, it becomes the connected autosave target immediately.
+- In browsers without a writable Save As picker, Export downloads `settings.json`; import that downloaded file if you need to load it again later.
+- In browsers without writable file access, including Firefox, Import applies the JSON for the current session and saves only supported browser preferences. It cannot link or auto-edit the chosen JSON; use Export after changes to save a new copy manually.
+- **Reset to defaults** in the Settings popup resets all preferences except Start video from and the selected video/script references. The result is saved to whichever settings mode is active.
 
 Click the **i** button inside the app for a shorter version of these instructions.
 

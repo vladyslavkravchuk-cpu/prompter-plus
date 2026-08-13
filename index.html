@@ -1276,6 +1276,9 @@
         if (state.videoReady) seekPresentation(state.scriptTime);
         setSettingsConnectionState(true);
         setStatus("Settings reconnected — automatic saving is active.", isReady() ? "ready" : "idle");
+        // Chrome may grant access to every remembered file in the same prompt.
+        // Recheck video and script handles now so a page reload is unnecessary.
+        await restoreRecentFiles(false);
       } catch (error) {
         state.settingsFileHandle = null;
         state.settingsReconnectHandle = handle;

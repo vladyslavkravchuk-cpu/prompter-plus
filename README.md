@@ -14,9 +14,10 @@ Prompter+ runs entirely in the browser from a single `index.html` file. It does 
 2. Click **Choose video** and select a local video file.
 3. Click **Choose script** and select a UTF-8 `.txt` script.
 4. If necessary, set **Start video from** to the point in the video where the first script segment should begin.
-5. Set **Slider switch pause** to the breathing time reserved at the end of each segment. The default is `0.5` seconds.
-6. Set **End warning** to choose when the main border begins pulsing red once per second. The default `2` produces two pulses before each segment ends; zero or a negative value disables it.
-7. When both files are loaded and the status says **Ready**, click **Play**.
+5. Open **Settings** to configure Pause time, Pauses, Zoom, Main text color, Read text color, and End warning. Pause time defaults to `0.3` seconds.
+6. In **Pauses**, enter comma-separated punctuation. The default is `.,!,?,...`; use three commas (`,,,`) to include comma itself. This value is saved now, but character-based pause timing is not active yet.
+7. **End warning** defaults to `2`, producing two red border pulses before each segment ends. Zero or a negative value disables it.
+8. When both files are loaded and the status says **Ready**, click **Play**.
 
 In a compatible Chromium-based browser, Prompter+ remembers the selected video and script. On the next start, it restores both automatically when file permission is still available. If the browser asks for permission again, click **Restore recent files** in the status row. Browsers without reusable file-handle support require the two files to be selected again.
 
@@ -43,30 +44,33 @@ Each segment must be on a separate line and begin with its duration in seconds i
 - Click a numbered segment box, such as `3(8)`, to jump to the beginning of that segment. The first number is the segment number; the number in parentheses is its duration in seconds.
 - Completed segment boxes turn green.
 - Drag the segment slider to move through the current segment in seconds. Its right-hand label shows elapsed and total segment time, such as `0 / 8 sec`. The video, text, timing, and color progress move together.
-- Use the **Zoom** field beside the information button to scale the complete interface from 100% down to 25%.
+- Open **Settings** to scale the interface from 100% down to 25%, set Pause time and End warning, or change the two text colors.
 - Use **Main text color** for unread words and **Read text color** for words already spoken.
-- Press the space bar to play or pause whenever the page is focused. Editable fields and the information dialog are excluded.
+- Press the space bar to play or pause whenever the page is focused. Editable fields and open dialogs are excluded.
 
-### Word timing and breathing pause
+### Word timing and pause time
 
 Every word receives an equal portion of the available dictation time. The pause is included inside the segment's declared duration, not added after it.
 
-For example, an 8-second segment with a 0.5-second pause uses 7.5 seconds to schedule all words proportionally. Near the end of each word's time slot, its Main-to-Read color change completes in about 0.1 seconds. The completed text remains visible for the final 0.5 seconds before the next segment appears.
+For example, an 8-second segment with the default 0.3-second pause uses 7.7 seconds to schedule all words proportionally. Near the end of each word's time slot, its Main-to-Read color change completes in about 0.1 seconds. The completed text remains visible for the final 0.3 seconds before the next segment appears.
 
 The video-and-text border pulses red once per second during the configured end-warning period. Set the value to `0` or a negative number to disable this warning.
+
+The **Pauses** field in Settings stores the punctuation characters that will control character-based pauses. Entries are comma-separated; `,,,` represents comma itself. For now, the field is saved to settings but does not change playback timing.
 
 ### Start offset and settings
 
 **Start video from** defines which second of the video corresponds to the start of segment 1. For example, a value of `20` starts the prompter timeline at 20 seconds into the video.
 
-Changing Start video from, Slider switch pause, or End warning pauses playback and resets the video, prompt, progress, and segment slider to the beginning of segment 1.
+Changing Start video from, Pause time, or End warning pauses playback and resets the video, prompt, progress, and segment slider to the beginning of segment 1.
 
-The connected `settings.json` is the only persistent settings store; Prompter+ does not use `localStorage`. Once connected, valid changes to all seven controls and the selected filenames update the file automatically. Start video and Slider switch pause accept non-negative whole or fractional seconds. End warning also accepts negative values to disable the warning.
+The connected `settings.json` is the only persistent settings store; Prompter+ does not use `localStorage`. Once connected, valid changes to all eight controls and the selected filenames update the file automatically. Start video and Pause time accept non-negative whole or fractional seconds. End warning also accepts negative values to disable the warning.
 
 ```json
 {
   "startVideoFromSec": 0,
-  "slidePauseSec": 0.5,
+  "slidePauseSec": 0.3,
+  "pauseCharacters": ".,!,?,...",
   "endPulseSec": 2,
   "zoomPercent": 100,
   "textColor": "#ebeeea",

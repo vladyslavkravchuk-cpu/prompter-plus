@@ -112,54 +112,9 @@
       gap: 8px;
     }
 
-    .zoom-control,
-    .color-control {
-      height: 34px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 0 8px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: var(--panel-raised);
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .zoom-control input {
-      width: 44px;
-      padding: 0;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 750;
-      text-align: right;
-      appearance: textfield;
-    }
-
-    .zoom-control input::-webkit-inner-spin-button,
-    .zoom-control input::-webkit-outer-spin-button { margin: 0; }
-
-    .color-control input {
-      width: 24px;
-      height: 22px;
-      padding: 0;
-      overflow: hidden;
-      border: 1px solid #4a554f;
-      border-radius: 5px;
-      background: transparent;
-      cursor: pointer;
-    }
-
-    .color-control input::-webkit-color-swatch-wrapper { padding: 0; }
-    .color-control input::-webkit-color-swatch { border: 0; }
-
     .setup-panel {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) repeat(3, minmax(145px, 0.55fr));
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(145px, 0.55fr);
       gap: 12px;
       padding: 14px;
       margin-bottom: 16px;
@@ -448,6 +403,60 @@
     .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
     .dialog-head h2 { margin: 0; font-size: 19px; }
     .dialog-close { width: 32px; height: 32px; border-radius: 8px; font-size: 18px; }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .settings-field {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .settings-field.wide { grid-column: 1 / -1; }
+    .settings-control {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #0d100f;
+    }
+    .settings-control input[type="number"],
+    .settings-control input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .settings-control input[aria-invalid="true"] { color: var(--danger); }
+    .settings-control:has(input[aria-invalid="true"]) {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px rgba(255, 180, 169, 0.12);
+    }
+    .settings-control input[type="color"] {
+      width: 100%;
+      height: 26px;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid #4a554f;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .settings-control input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .settings-control input[type="color"]::-webkit-color-swatch { border: 0; }
     .guide { color: #bec5c1; font-size: 13px; line-height: 1.58; }
     .guide ol { padding-left: 20px; }
     .guide code {
@@ -497,6 +506,8 @@
       .topbar { align-items: flex-start; }
       .top-actions { max-width: 200px; }
       .setup-panel { grid-template-columns: 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .settings-field.wide { grid-column: auto; }
       .offset-field { grid-column: auto; }
       .transport { grid-template-columns: 1fr; gap: 8px; }
       .transport-actions { grid-column: 1; }
@@ -511,13 +522,11 @@
     <header class="topbar">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span aria-hidden="true">🎥</span> Prompter+</div>
       <div class="top-actions">
-        <label class="zoom-control" for="zoomInput">Zoom <input id="zoomInput" type="number" min="25" max="100" step="5" value="100" aria-label="Overall zoom percentage"><span aria-hidden="true">%</span></label>
-        <label class="color-control" for="textColorInput">Main text color <input id="textColorInput" type="color" value="#ebeeea" aria-label="Main unread text color"></label>
-        <label class="color-control" for="readTextColorInput">Read text color <input id="readTextColorInput" type="color" value="#999b98" aria-label="Already-read text color"></label>
         <button class="top-setting-button" id="importSettings" type="button">Import settings</button>
         <button class="top-setting-button" id="reconnectSettings" type="button" hidden>Reconnect settings</button>
         <button class="top-setting-button" id="exportSettings" type="button">Export settings</button>
         <input class="sr-only" id="settingsInput" type="file" accept=".json,application/json">
+        <button class="top-setting-button" id="openSettings" type="button" aria-label="Open settings">⚙ Settings</button>
         <button class="info-button" id="openInfo" type="button" aria-label="Open instructions">i</button>
       </div>
     </header>
@@ -549,21 +558,6 @@
         </div>
       </div>
 
-      <div class="offset-field">
-        <label for="slidePause">Slider switch pause</label>
-        <div class="number-wrap">
-          <input id="slidePause" type="number" min="0" step="0.1" inputmode="decimal" value="0.5">
-          <span class="unit">sec</span>
-        </div>
-      </div>
-
-      <div class="offset-field">
-        <label for="endPulse">End warning</label>
-        <div class="number-wrap">
-          <input id="endPulse" type="number" step="0.1" inputmode="decimal" value="2">
-          <span class="unit">sec</span>
-        </div>
-      </div>
     </section>
 
     <div class="ready-line" id="readyLine" role="status" aria-live="polite">
@@ -607,6 +601,64 @@
     </section>
   </main>
 
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="dialog-close" id="closeSettings" type="button" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="settings-grid">
+        <label class="settings-field" for="slidePause">
+          <span>Pause time</span>
+          <span class="settings-control">
+            <input id="slidePause" type="number" min="0" step="0.1" inputmode="decimal" value="0.3" aria-label="Pause time in seconds">
+            <span class="unit" aria-hidden="true">sec</span>
+          </span>
+        </label>
+
+        <label class="settings-field" for="endPulse">
+          <span>End warning</span>
+          <span class="settings-control">
+            <input id="endPulse" type="number" step="0.1" inputmode="decimal" value="2" aria-label="End warning in seconds">
+            <span class="unit" aria-hidden="true">sec</span>
+          </span>
+        </label>
+
+        <label class="settings-field wide" for="pauseCharactersInput">
+          <span>Pauses</span>
+          <span class="settings-control">
+            <input id="pauseCharactersInput" type="text" value=".,!,?,..." spellcheck="false" aria-label="Comma-separated pause characters" title="Separate entries with commas. Use three commas (,,,) to include comma itself.">
+          </span>
+        </label>
+
+        <label class="settings-field" for="zoomInput">
+          <span>Zoom</span>
+          <span class="settings-control">
+            <input id="zoomInput" type="number" min="25" max="100" step="5" value="100" aria-label="Overall zoom percentage">
+            <span class="unit" aria-hidden="true">%</span>
+          </span>
+        </label>
+
+        <label class="settings-field" for="textColorInput">
+          <span>Main text color</span>
+          <span class="settings-control">
+            <input id="textColorInput" type="color" value="#ebeeea" aria-label="Main unread text color">
+          </span>
+        </label>
+
+        <label class="settings-field" for="readTextColorInput">
+          <span>Read text color</span>
+          <span class="settings-control">
+            <input id="readTextColorInput" type="color" value="#999b98" aria-label="Already-read text color">
+          </span>
+        </label>
+      </div>
+
+      <p class="note">Pauses uses comma-separated entries. Use <code>,,,</code> to include comma itself. Character-based pause timing is not active yet.</p>
+    </div>
+  </dialog>
+
   <dialog id="infoDialog" aria-labelledby="infoTitle">
     <div class="dialog-inner">
       <div class="dialog-head">
@@ -616,11 +668,11 @@
       <div class="guide">
         <ol>
           <li><strong>Files:</strong> choose a video and UTF-8 TXT script. Use one <code>[seconds] Text</code> segment per line; blank lines, comments beginning with <code>#</code>, and invalid lines are ignored.</li>
-          <li><strong>Timing:</strong> Start video and Slider switch pause accept non-negative decimals. The pause stays inside each segment. End warning pulses the border red once per second; zero or negative disables it. Changing any timing value resets playback to the first segment.</li>
-          <li><strong>Words:</strong> timing is distributed evenly. Each word changes from Main text color to Read text color in about 0.1 seconds, followed by the switch pause.</li>
+          <li><strong>Timing:</strong> Start video accepts non-negative decimals. Open Settings for Pause time (default 0.3 sec), Pauses, and End warning. The pause stays inside each segment; zero or negative End warning disables it. Changing any timing value resets playback to the first segment.</li>
+          <li><strong>Words:</strong> timing is distributed evenly. Each word changes from Main text color to Read text color in about 0.1 seconds, followed by Pause time.</li>
           <li><strong>Playback:</strong> use Play/Pause, Restart, or Space while the page is focused. Restart preserves the current play/pause state. Segment boxes and the slider seek everything together; its label shows elapsed and total segment seconds.</li>
           <li><strong>Audio:</strong> muted by default; use Mute/Unmute to change and save the state.</li>
-          <li><strong>View:</strong> Zoom scales the full interface from 25–100%.</li>
+          <li><strong>View:</strong> Settings contains Zoom (25–100%) plus Main and Read text colors.</li>
           <li><strong>Next start:</strong> recent files restore automatically when permitted; otherwise use Restore recent files.</li>
         </ol>
 
@@ -668,7 +720,8 @@
 
     const DEFAULT_SETTINGS = {
       startVideoFromSec: 0,
-      slidePauseSec: 0.5,
+      slidePauseSec: 0.3,
+      pauseCharacters: ".,!,?,...",
       endPulseSec: 2,
       zoomPercent: 100,
       textColor: "#ebeeea",
@@ -690,6 +743,7 @@
       scriptFileName: document.querySelector("#scriptFileName"),
       startOffset: document.querySelector("#startOffset"),
       slidePause: document.querySelector("#slidePause"),
+      pauseCharactersInput: document.querySelector("#pauseCharactersInput"),
       endPulse: document.querySelector("#endPulse"),
       zoomInput: document.querySelector("#zoomInput"),
       textColorInput: document.querySelector("#textColorInput"),
@@ -706,6 +760,7 @@
       segmentGrid: document.querySelector("#segmentGrid"),
       segmentSlider: document.querySelector("#segmentSlider"),
       sliderValue: document.querySelector("#sliderValue"),
+      settingsDialog: document.querySelector("#settingsDialog"),
       infoDialog: document.querySelector("#infoDialog"),
       importSettings: document.querySelector("#importSettings"),
       reconnectSettings: document.querySelector("#reconnectSettings"),
@@ -731,6 +786,10 @@
 
     function getSlidePauseSec() {
       return parseDecimal(ui.slidePause) ?? DEFAULT_SETTINGS.slidePauseSec;
+    }
+
+    function getPauseCharacters() {
+      return ui.pauseCharactersInput.value;
     }
 
     function getEndPulseSec() {
@@ -1175,6 +1234,7 @@
     function loadDefaultSettings() {
       ui.startOffset.value = String(DEFAULT_SETTINGS.startVideoFromSec);
       ui.slidePause.value = String(DEFAULT_SETTINGS.slidePauseSec);
+      ui.pauseCharactersInput.value = DEFAULT_SETTINGS.pauseCharacters;
       ui.endPulse.value = String(DEFAULT_SETTINGS.endPulseSec);
       ui.zoomInput.value = String(DEFAULT_SETTINGS.zoomPercent);
       ui.textColorInput.value = DEFAULT_SETTINGS.textColor;
@@ -1191,6 +1251,7 @@
       const settings = {
         startVideoFromSec: getStartOffset(),
         slidePauseSec: getSlidePauseSec(),
+        pauseCharacters: getPauseCharacters(),
         endPulseSec: getEndPulseSec(),
         zoomPercent: getZoomPercent(),
         textColor: getTextColor(),
@@ -1325,6 +1386,7 @@
     function applySettingsObject(settings) {
       const value = Number(settings.startVideoFromSec);
       const pause = settings.slidePauseSec === undefined ? getSlidePauseSec() : Number(settings.slidePauseSec);
+      const pauseCharacters = settings.pauseCharacters === undefined ? getPauseCharacters() : settings.pauseCharacters;
       const endPulse = settings.endPulseSec === undefined ? getEndPulseSec() : Number(settings.endPulseSec);
       const zoom = settings.zoomPercent === undefined ? getZoomPercent() : Number(settings.zoomPercent);
       const color = settings.textColor === undefined ? getTextColor() : String(settings.textColor);
@@ -1334,6 +1396,7 @@
       const scriptFileName = settings.scriptFileName == null ? state.lastScriptFileName : String(settings.scriptFileName);
       if (!Number.isFinite(value) || value < 0) throw new Error("Invalid startVideoFromSec");
       if (!Number.isFinite(pause) || pause < 0) throw new Error("Invalid slidePauseSec");
+      if (typeof pauseCharacters !== "string") throw new Error("Invalid pauseCharacters");
       if (!Number.isFinite(endPulse)) throw new Error("Invalid endPulseSec");
       if (!Number.isFinite(zoom) || zoom < 25 || zoom > 100) throw new Error("Invalid zoomPercent");
       if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error("Invalid textColor");
@@ -1343,6 +1406,7 @@
       if (scriptFileName != null && !scriptFileName.trim()) throw new Error("Invalid scriptFileName");
       ui.startOffset.value = String(value);
       ui.slidePause.value = String(pause);
+      ui.pauseCharactersInput.value = pauseCharacters;
       ui.endPulse.value = String(endPulse);
       ui.zoomInput.value = String(zoom);
       ui.textColorInput.value = color;
@@ -1605,6 +1669,9 @@
       resetPlaybackState
     ));
 
+    ui.pauseCharactersInput.addEventListener("input", () => saveSettings());
+    ui.pauseCharactersInput.addEventListener("change", () => saveSettings(true));
+
     ui.endPulse.addEventListener("input", () => handleDecimalSettingInput(
       ui.endPulse,
       resetPlaybackState,
@@ -1639,6 +1706,12 @@
     });
     ui.readTextColorInput.addEventListener("change", () => saveSettings(true));
 
+    document.querySelector("#openSettings").addEventListener("click", () => ui.settingsDialog.showModal());
+    document.querySelector("#closeSettings").addEventListener("click", () => ui.settingsDialog.close());
+    ui.settingsDialog.addEventListener("click", event => {
+      if (event.target === ui.settingsDialog) ui.settingsDialog.close();
+    });
+
     document.querySelector("#openInfo").addEventListener("click", () => ui.infoDialog.showModal());
     document.querySelector("#closeInfo").addEventListener("click", () => ui.infoDialog.close());
     ui.infoDialog.addEventListener("click", event => {
@@ -1658,7 +1731,7 @@
     document.addEventListener("keydown", event => {
       const target = event.target instanceof Element ? event.target : null;
       const isEditing = target?.closest("input, textarea, select, [contenteditable='true']");
-      if (event.code !== "Space" || event.repeat || isEditing || ui.infoDialog.open) return;
+      if (event.code !== "Space" || event.repeat || isEditing || ui.settingsDialog.open || ui.infoDialog.open) return;
       event.preventDefault();
       ui.video.paused ? playPresentation() : pausePresentation();
     });
